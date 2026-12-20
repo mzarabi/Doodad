@@ -49,7 +49,7 @@ extension SettingsTab {
 extension SettingsItem {
     static let permission = SettingsItem(
         tab: .general, section: "Permission", title: "Accessibility",
-        keywords: "permission access granted grant hyper key")
+        keywords: "permission access granted grant hyper key window management")
     static let launchAtLogin = SettingsItem(
         tab: .general, section: "Startup", title: "Launch at login", keywords: "startup")
     static let appVisibility = SettingsItem(
@@ -115,6 +115,20 @@ extension SettingsItem {
         tab: .keepAwake, section: "Behavior", title: "Colour the menu bar icon",
         subtitle: "Lights it up while the Mac is being kept awake.", keywords: "color indicator")
 
+    static let windowsEnabled = SettingsItem(
+        tab: .windows, section: "Window management", title: "Move windows with shortcuts",
+        subtitle: "Halves, quarters and more for the window you're using.", keywords: "snap tile resize arrange")
+
+    static let windowsCycleSizes = SettingsItem(
+        tab: .windows, section: "Window management", title: "Cycle sizes",
+        subtitle: "Press a half or quarter again for two thirds, then one third.", keywords: "repeat thirds width")
+
+    static func windowShortcut(_ action: WindowAction) -> SettingsItem {
+        SettingsItem(
+            tab: .windows, section: "Shortcuts", title: action.title,
+            keywords: "window hotkey keyboard snap tile")
+    }
+
     static let all: [SettingsItem] = [
         permission, launchAtLogin, appVisibility,
         hyperEnabled, hyperSource, hyperModifiers, hyperTap,
@@ -122,5 +136,6 @@ extension SettingsItem {
         clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps,
         keepAwake, keepAwakeDuration, keepAwakeShortcut,
         keepsScreenOn, keepAwakeAtLaunch, stopsOnLowBattery, colorsMenuBarIcon,
-    ]
+        windowsEnabled, windowsCycleSizes,
+    ] + WindowAction.allCases.map { windowShortcut($0) }
 }

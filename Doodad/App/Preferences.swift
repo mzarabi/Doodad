@@ -35,8 +35,31 @@ final class Preferences {
     var stopsOnLowBattery: Bool { didSet { defaults.set(stopsOnLowBattery, forKey: Keys.stopsOnLowBattery) } }
     var colorsMenuBarIcon: Bool { didSet { defaults.set(colorsMenuBarIcon, forKey: Keys.colorsMenuBarIcon) } }
 
-    /// Global hotkeys are released while a new one is being recorded. Not saved.
-    var isRecordingShortcut = false
+    var windowsEnabled: Bool { didSet { defaults.set(windowsEnabled, forKey: Keys.windowsEnabled) } }
+    var windowsCycleSizes: Bool { didSet { defaults.set(windowsCycleSizes, forKey: Keys.windowsCycleSizes) } }
+    private var windowShortcuts: [String: Shortcut] { didSet { store(windowShortcuts, forKey: Keys.windowShortcuts) } }
+
+    subscript(windowShortcut action: WindowAction) -> Shortcut {
+        get { windowShortcuts[action.rawValue] ?? action.defaultShortcut }
+        set { windowShortcuts[action.rawValue] = newValue }
+    }
+
+    /// Every feature's shortcut, so that no two can be the same.
+    var allShortcuts: [Shortcut] {
+        [colorShortcut, clipboardShortcut, keepAwakeShortcut] + WindowAction.allCases.map { self[windowShortcut: $0] }
+    }
+
+    /// Whether giving a feature `candidate` in place of `current` would clash with another one.
+    /// Works by keys, not labels, and still sees a clash that's already saved.
+    func isShortcutTaken(_ candidate: Shortcut, replacing current: Shortcut) -> Bool {
+        func same(_ a: Shortcut, _ b: Shortcut) -> Bool { a.keyCode == b.keyCode && a.modifiers == b.modifiers }
+        let users = allShortcuts.filter { same($0, candidate) }.count
+        return users > (same(candidate, current) ? 1 : 0)
+    }
+
+    /// The shortcut field that's waiting for keys. Global hotkeys are released meanwhile. Not saved.
+    var activeRecorder: UUID?
+    var isRecordingShortcut: Bool { activeRecorder != nil }
 
     /// The menu bar half of `appVisibility`, for `MenuBarExtra(isInserted:)`. Removing the icon
     /// by ⌘-dragging it out of the menu bar sets this to `false`.
@@ -86,6 +109,9 @@ final class Preferences {
         keepAwakeAtLaunch = defaults.bool(forKey: Keys.keepAwakeAtLaunch)
         stopsOnLowBattery = defaults.object(forKey: Keys.stopsOnLowBattery) as? Bool ?? true
         colorsMenuBarIcon = defaults.object(forKey: Keys.colorsMenuBarIcon) as? Bool ?? true
+        windowsEnabled = defaults.bool(forKey: Keys.windowsEnabled)
+        windowsCycleSizes = defaults.bool(forKey: Keys.windowsCycleSizes)
+        windowShortcuts = Self.decoded(defaults, Keys.windowShortcuts) ?? [:]
     }
 
     private enum Keys {
@@ -107,5 +133,8 @@ final class Preferences {
         static let keepAwakeAtLaunch = "keepAwakeAtLaunch"
         static let stopsOnLowBattery = "stopsOnLowBattery"
         static let colorsMenuBarIcon = "colorsMenuBarIcon"
+        static let windowsEnabled = "windowsEnabled"
+        static let windowShortcuts = "windowShortcuts"
+        static let windowsCycleSizes = "windowsCycleSizes"
     }
 }

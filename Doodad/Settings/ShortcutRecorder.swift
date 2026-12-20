@@ -2,14 +2,13 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-/// Click-to-record field for a global shortcut, with a reset button.
+/// Click-to-record field for a global shortcut, with clear and reset buttons.
 struct ShortcutRecorder: View {
     let preferences: Preferences
     @Binding var shortcut: Shortcut
     let defaultValue: Shortcut
-    /// The other shortcuts, which this one must not duplicate.
-    let others: [Shortcut]
 
+    @State private var id = UUID()
     @State private var recording = false
     @State private var message: String?
     @State private var monitor: Any?
@@ -28,7 +27,22 @@ struct ShortcutRecorder: View {
             .tint(recording ? .accentColor : nil)
 
             Button {
+                clear()
+            } label: {
+                Image(systemName: "xmark")
+            }
+            .buttonStyle(.borderless)
+            .help("Remove shortcut")
+            .accessibilityLabel("Remove shortcut")
+            .disabled(shortcut == .none)
+
+            Button {
                 stop()
+                guard !preferences.isShortcutTaken(defaultValue, replacing: shortcut) else {
+                    message = "Already used by another shortcut"
+                    return
+                }
+                message = nil
                 shortcut = defaultValue
             } label: {
                 Image(systemName: "arrow.counterclockwise")
@@ -38,6 +52,16 @@ struct ShortcutRecorder: View {
             .disabled(shortcut == defaultValue)
         }
         .onDisappear(perform: stop)
+        // Only one field records at a time.
+        .onChange(of: preferences.activeRecorder) { _, active in
+            if active != id { stop() }
+        }
+    }
+
+    private func clear() {
+        stop()
+        message = nil
+        shortcut = .none
     }
 
     private func toggle() {
@@ -47,7 +71,7 @@ struct ShortcutRecorder: View {
     private func start() {
         message = nil
         recording = true
-        preferences.isRecordingShortcut = true
+        preferences.activeRecorder = id
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             handle(event)
             return nil
@@ -59,7 +83,7 @@ struct ShortcutRecorder: View {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         recording = false
-        preferences.isRecordingShortcut = false
+        if preferences.activeRecorder == id { preferences.activeRecorder = nil }
     }
 
     private func handle(_ event: NSEvent) {
@@ -67,16 +91,22 @@ struct ShortcutRecorder: View {
             stop()
             return
         }
+        let modifiers = Shortcut.modifiers(from: event.modifierFlags)
+        // Delete on its own clears the field, as in System Settings.
+        if modifiers == 0, [kVK_Delete, kVK_ForwardDelete].contains(Int(event.keyCode)) {
+            clear()
+            return
+        }
         let candidate = Shortcut(
             keyCode: UInt32(event.keyCode),
-            modifiers: Shortcut.modifiers(from: event.modifierFlags),
+            modifiers: modifiers,
             keyLabel: Self.label(for: event)
         )
         guard candidate.isValid else {
             message = "Hold ⌘, ⌥ or ⌃ too"
             return
         }
-        guard !others.contains(where: { $0.keyCode == candidate.keyCode && $0.modifiers == candidate.modifiers }) else {
+        guard !preferences.isShortcutTaken(candidate, replacing: shortcut) else {
             message = "Already used by another shortcut"
             return
         }

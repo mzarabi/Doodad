@@ -9,10 +9,15 @@ final class AppModel {
     let colorPicker: ColorPickerController
     let clipboard: ClipboardController
     let keepAwake = KeepAwakeController()
+    let windows = WindowController()
 
     @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
     @ObservationIgnored private let clipboardHotkey = GlobalHotkey(id: 2)
     @ObservationIgnored private let keepAwakeHotkey = GlobalHotkey(id: 3)
+    /// One per `WindowAction`, numbered after the hotkeys above.
+    @ObservationIgnored private let windowHotkeys = WindowAction.allCases.enumerated().map {
+        (action: $0.element, hotkey: GlobalHotkey(id: UInt32(4 + $0.offset)))
+    }
 
     @ObservationIgnored private lazy var settingsWindow: SettingsWindowController = {
         let controller = SettingsWindowController(model: self)
@@ -26,7 +31,7 @@ final class AppModel {
     @ObservationIgnored private var settingsOpen = false
 
     var needsPermission: Bool {
-        !access.isTrusted && preferences.hyperEnabled
+        !access.isTrusted && (preferences.hyperEnabled || preferences.windowsEnabled)
     }
 
     init(preferences: Preferences = Preferences()) {
@@ -40,6 +45,12 @@ final class AppModel {
         colorHotkey.onPress = { [weak self] in self?.colorPicker.pick() }
         clipboardHotkey.onPress = { [weak self] in self?.clipboard.togglePanel() }
         keepAwakeHotkey.onPress = { [weak self] in self?.toggleKeepAwake() }
+        for (action, hotkey) in windowHotkeys {
+            hotkey.onPress = { [weak self] in
+                guard let self else { return }
+                self.windows.perform(action, cycles: self.preferences.windowsCycleSizes)
+            }
+        }
         access.start()
         keepAwake.watchPower()
         observe { [weak self] in self?.applyHyperKey() }
@@ -102,6 +113,10 @@ final class AppModel {
         colorHotkey.register(recording ? nil : preferences.colorShortcut)
         keepAwakeHotkey.register(recording ? nil : preferences.keepAwakeShortcut)
         clipboardHotkey.register(recording || !preferences.clipboardEnabled ? nil : preferences.clipboardShortcut)
+        let movesWindows = !recording && preferences.windowsEnabled && access.isTrusted
+        for (action, hotkey) in windowHotkeys {
+            hotkey.register(movesWindows ? preferences[windowShortcut: action] : nil)
+        }
     }
 
     // MARK: Dock

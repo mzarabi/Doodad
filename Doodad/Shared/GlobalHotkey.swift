@@ -7,6 +7,9 @@ nonisolated struct Shortcut: Codable, Equatable, Sendable {
     var modifiers: UInt32
     var keyLabel: String
 
+    /// A shortcut that's been cleared. It's saved like any other, so the default doesn't come back.
+    static let none = Shortcut(keyCode: 0, modifiers: 0, keyLabel: "")
+
     static func controlOptionCommand(keyCode: UInt32, label: String) -> Shortcut {
         Shortcut(keyCode: keyCode, modifiers: UInt32(controlKey | optionKey | cmdKey), keyLabel: label)
     }
@@ -24,6 +27,7 @@ nonisolated struct Shortcut: Codable, Equatable, Sendable {
     var isValid: Bool { modifiers & UInt32(controlKey | optionKey | cmdKey) != 0 }
 
     var displayString: String {
+        if self == .none { return "None" }
         var text = ""
         if modifiers & UInt32(controlKey) != 0 { text += "⌃" }
         if modifiers & UInt32(optionKey) != 0 { text += "⌥" }
@@ -46,11 +50,11 @@ final class GlobalHotkey {
         self.id = id
     }
 
-    /// Replaces the current hotkey. `nil` releases it.
+    /// Replaces the current hotkey. `nil`, or a cleared shortcut, releases it.
     func register(_ shortcut: Shortcut?) {
         if let hotKey { UnregisterEventHotKey(hotKey) }
         hotKey = nil
-        guard let shortcut else { return }
+        guard let shortcut, shortcut.isValid else { return }
         installHandler()
         let hotKeyID = EventHotKeyID(signature: Self.signature, id: id)
         RegisterEventHotKey(shortcut.keyCode, shortcut.modifiers, hotKeyID, GetApplicationEventTarget(), 0, &hotKey)

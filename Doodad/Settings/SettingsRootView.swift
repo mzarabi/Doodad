@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsTab: Int, CaseIterable, Identifiable {
-    case general, hyperKey, colorPicker, clipboard, keepAwake, about
+    case general, hyperKey, colorPicker, clipboard, keepAwake, windows, about
 
     var id: Int { rawValue }
 
@@ -12,6 +12,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .colorPicker: "Color Picker"
         case .clipboard: "Clipboard"
         case .keepAwake: "Keep Awake"
+        case .windows: "Windows"
         case .about: "About"
         }
     }
@@ -23,6 +24,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .colorPicker: "eyedropper"
         case .clipboard: "doc.on.clipboard.fill"
         case .keepAwake: "cup.and.saucer.fill"
+        case .windows: "macwindow"
         case .about: "info"
         }
     }
@@ -34,25 +36,26 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .colorPicker: .pink
         case .clipboard: .orange
         case .keepAwake: .brown
+        case .windows: .indigo
         case .about: .teal
         }
     }
 
     var keywords: String {
         switch self {
-        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake: ""
+        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows: ""
         case .about: "version github license"
         }
     }
 
     var sectionTitle: String {
         switch self {
-        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake: "Settings"
+        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows: "Settings"
         case .about: "Doodad"
         }
     }
 
-    static let groups: [[SettingsTab]] = [[.general, .hyperKey, .colorPicker, .clipboard, .keepAwake], [.about]]
+    static let groups: [[SettingsTab]] = [[.general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows], [.about]]
 }
 
 @Observable
@@ -113,6 +116,7 @@ struct SettingsRootView: View {
         case .colorPicker: ColorPickerSettingsView(preferences: model.preferences, picker: model.colorPicker)
         case .clipboard: ClipboardSettingsView(preferences: model.preferences, clipboard: model.clipboard)
         case .keepAwake: KeepAwakeSettingsView(preferences: model.preferences, keepAwake: model.keepAwake)
+        case .windows: WindowSettingsView(preferences: model.preferences, access: model.access)
         case .about: AboutSettingsView()
         }
     }

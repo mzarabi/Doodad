@@ -34,8 +34,7 @@ struct KeepAwakeSettingsView: View {
                     ShortcutRecorder(
                         preferences: preferences,
                         shortcut: $preferences.keepAwakeShortcut,
-                        defaultValue: Preferences.defaultKeepAwakeShortcut,
-                        others: [preferences.colorShortcut, preferences.clipboardShortcut])
+                        defaultValue: Preferences.defaultKeepAwakeShortcut)
                 }
             }
 
