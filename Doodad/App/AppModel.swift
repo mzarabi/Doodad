@@ -1,0 +1,100 @@
+import AppKit
+import Observation
+
+@Observable
+final class AppModel {
+    let preferences: Preferences
+    let access = AccessMonitor()
+    let hyperKey: HyperKeyController
+    let colorPicker: ColorPickerController
+    let clipboard: ClipboardController
+
+    @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
+    @ObservationIgnored private let clipboardHotkey = GlobalHotkey(id: 2)
+
+    @ObservationIgnored private lazy var settingsWindow: SettingsWindowController = {
+        let controller = SettingsWindowController(model: self)
+        controller.onVisibilityChange = { [weak self] open in
+            self?.settingsOpen = open
+            self?.applyDockVisibility()
+        }
+        return controller
+    }()
+    /// Settings gets a Dock icon while it's open, even when the app is menu-bar only.
+    @ObservationIgnored private var settingsOpen = false
+
+    var needsPermission: Bool {
+        !access.isTrusted && (preferences.hyperEnabled || preferences.clipboardEnabled)
+    }
+
+    init(preferences: Preferences = Preferences()) {
+        self.preferences = preferences
+        hyperKey = HyperKeyController()
+        colorPicker = ColorPickerController(preferences: preferences)
+        clipboard = ClipboardController()
+    }
+
+    func start() {
+        colorHotkey.onPress = { [weak self] in self?.colorPicker.pick() }
+        clipboardHotkey.onPress = { [weak self] in self?.clipboard.togglePanel() }
+        access.start()
+        observe { [weak self] in self?.applyHyperKey() }
+        observe { [weak self] in self?.applyClipboard() }
+        observe { [weak self] in self?.applyHotkeys() }
+        observe { [weak self] in self?.applyDockVisibility() }
+    }
+
+    func stop() {
+        hyperKey.stop()
+    }
+
+    func showSettings(tab: SettingsTab? = nil) {
+        settingsWindow.show(tab: tab)
+    }
+
+    /// Runs `apply` now, and again whenever an observable value it read changes.
+    private func observe(_ apply: @escaping @MainActor () -> Void) {
+        withObservationTracking {
+            apply()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observe(apply) }
+        }
+    }
+
+    private func applyHyperKey() {
+        let configuration = HyperKeyConfiguration(
+            source: preferences.hyperSource,
+            modifiers: preferences.hyperModifiers,
+            tapAction: preferences.hyperTapAction
+        )
+        // Without Accessibility the tap can't work, and remapping would leave the key dead.
+        hyperKey.apply(preferences.hyperEnabled && access.isTrusted ? configuration : nil)
+    }
+
+    private func applyClipboard() {
+        clipboard.setEnabled(preferences.clipboardEnabled)
+    }
+
+    private func applyHotkeys() {
+        let recording = preferences.isRecordingShortcut
+        colorHotkey.register(recording ? nil : preferences.colorShortcut)
+        clipboardHotkey.register(recording || !preferences.clipboardEnabled ? nil : preferences.clipboardShortcut)
+    }
+
+    // MARK: Dock
+
+    /// The app is an `LSUIElement`, so it starts without a Dock icon, except while Settings is
+    /// open. Switching policy while Settings is open hides the window as the app deactivates, so
+    /// bring it back.
+    private func applyDockVisibility() {
+        let policy: NSApplication.ActivationPolicy = preferences.appVisibility.showsDock || settingsOpen ? .regular : .accessory
+        if NSApp.activationPolicy() != policy {
+            NSApp.setActivationPolicy(policy)
+            if settingsOpen {
+                NSApp.activate()
+                settingsWindow.window?.makeKeyAndOrderFront(nil)
+            }
+        }
+        NSApp.dockTile.badgeLabel = policy == .regular && needsPermission ? "!" : nil
+    }
+}

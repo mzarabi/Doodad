@@ -1,0 +1,76 @@
+import Foundation
+import Observation
+
+@Observable
+final class Preferences {
+    @ObservationIgnored private let defaults: UserDefaults
+
+    var appVisibility: AppVisibility { didSet { defaults.set(appVisibility.rawValue, forKey: Keys.appVisibility) } }
+
+    var hyperEnabled: Bool { didSet { defaults.set(hyperEnabled, forKey: Keys.hyperEnabled) } }
+    var hyperSource: HyperKeySource { didSet { defaults.set(hyperSource.rawValue, forKey: Keys.hyperSource) } }
+    var hyperModifiers: Set<HyperModifier> {
+        didSet { defaults.set(hyperModifiers.map(\.rawValue).sorted(), forKey: Keys.hyperModifiers) }
+    }
+    var hyperTapAction: HyperTapAction { didSet { defaults.set(hyperTapAction.rawValue, forKey: Keys.hyperTapAction) } }
+
+    var colorFormat: ColorFormat { didSet { defaults.set(colorFormat.rawValue, forKey: Keys.colorFormat) } }
+    var recentColors: [PickedColor] { didSet { store(recentColors, forKey: Keys.recentColors) } }
+    var colorShortcut: Shortcut { didSet { store(colorShortcut, forKey: Keys.colorShortcut) } }
+
+    var clipboardEnabled: Bool { didSet { defaults.set(clipboardEnabled, forKey: Keys.clipboardEnabled) } }
+    var clipboardShortcut: Shortcut { didSet { store(clipboardShortcut, forKey: Keys.clipboardShortcut) } }
+
+    /// Global hotkeys are released while a new one is being recorded. Not saved.
+    var isRecordingShortcut = false
+
+    /// The menu bar half of `appVisibility`, for `MenuBarExtra(isInserted:)`. Removing the icon
+    /// by ⌘-dragging it out of the menu bar sets this to `false`.
+    var showsMenuBar: Bool {
+        get { appVisibility.showsMenuBar }
+        set { appVisibility = AppVisibility(menuBar: newValue, dock: appVisibility.showsDock) }
+    }
+
+    static let defaultColorShortcut = Shortcut.controlOptionCommand(keyCode: 8, label: "C")
+    static let defaultClipboardShortcut = Shortcut.controlOptionCommand(keyCode: 9, label: "V")
+
+    private static func option<T: RawRepresentable<String>>(_ defaults: UserDefaults, _ key: String, default value: T) -> T {
+        defaults.string(forKey: key).flatMap(T.init(rawValue:)) ?? value
+    }
+
+    private static func decoded<T: Decodable>(_ defaults: UserDefaults, _ key: String) -> T? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    private func store<T: Encodable>(_ value: T, forKey key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        appVisibility = Self.option(defaults, Keys.appVisibility, default: .menuBar)
+        hyperEnabled = defaults.bool(forKey: Keys.hyperEnabled)
+        hyperSource = Self.option(defaults, Keys.hyperSource, default: .capsLock)
+        hyperModifiers = defaults.stringArray(forKey: Keys.hyperModifiers)
+            .map { Set($0.compactMap(HyperModifier.init(rawValue:))) } ?? Set(HyperModifier.allCases)
+        hyperTapAction = Self.option(defaults, Keys.hyperTapAction, default: .escape)
+        colorFormat = Self.option(defaults, Keys.colorFormat, default: .hex)
+        recentColors = Self.decoded(defaults, Keys.recentColors) ?? []
+        colorShortcut = Self.decoded(defaults, Keys.colorShortcut) ?? Self.defaultColorShortcut
+        clipboardEnabled = defaults.bool(forKey: Keys.clipboardEnabled)
+        clipboardShortcut = Self.decoded(defaults, Keys.clipboardShortcut) ?? Self.defaultClipboardShortcut
+    }
+
+    private enum Keys {
+        static let appVisibility = "appVisibility"
+        static let hyperEnabled = "hyperEnabled"
+        static let hyperSource = "hyperSource"
+        static let hyperModifiers = "hyperModifiers"
+        static let hyperTapAction = "hyperTapAction"
+        static let colorFormat = "colorFormat"
+        static let recentColors = "recentColors"
+        static let colorShortcut = "colorShortcut"
+        static let clipboardEnabled = "clipboardEnabled"
+        static let clipboardShortcut = "clipboardShortcut"
+    }
+}

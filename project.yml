@@ -1,0 +1,61 @@
+name: Doodad
+options:
+  bundleIdPrefix: dev.zarabi
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  configs:
+    Release:
+      ENABLE_HARDENED_RUNTIME: YES
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Doodad:
+    type: application
+    platform: macOS
+    sources:
+      - path: Doodad
+    info:
+      path: Doodad/Resources/Info.plist
+      properties:
+        CFBundleName: Doodad
+        CFBundleDisplayName: Doodad
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        NSHumanReadableCopyright: "© 2026 Marcus Zarabi. MIT License."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.zarabi.Doodad
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  DoodadTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: DoodadTests
+    dependencies:
+      - target: Doodad
+    settings:
+      base:
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Doodad.app/Contents/MacOS/Doodad
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Doodad:
+    build:
+      targets:
+        Doodad: all
+        DoodadTests: [test]
+    test:
+      targets: [DoodadTests]

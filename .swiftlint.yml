@@ -1,0 +1,54 @@
+included:
+  - Doodad
+  - DoodadTests
+  - scripts
+
+# The default rule set is kept, with the rules that fight this codebase's style relaxed.
+disabled_rules:
+  - trailing_comma        # multi-line literals end with a comma
+  - identifier_name       # short names like `fm`, `ax`, `q` are used on purpose in small scopes
+  - nesting
+  - opening_brace         # `case X where` and multi-line signatures trip it
+  - todo
+  - optional_data_string_conversion   # String(decoding:) is wanted: tool output may be lossy
+
+opt_in_rules:
+  - empty_count
+  - first_where
+  - sorted_first_last
+  - vertical_whitespace_closing_braces
+  - no_print_in_source   # custom rule below
+
+custom_rules:
+  no_print_in_source:
+    name: "No print"
+    regex: '^\s*print\('
+    message: "Use os.Logger (or remove) instead of print."
+    severity: error
+    excluded: "scripts"
+
+line_length:
+  warning: 180
+  error: 240
+  ignores_comments: true
+  ignores_urls: true
+
+file_length:
+  warning: 550
+  error: 800
+
+type_body_length:
+  warning: 400
+  error: 600
+
+function_body_length:
+  warning: 60
+  error: 120
+
+cyclomatic_complexity:
+  warning: 20
+  error: 30
+
+large_tuple:
+  warning: 3
+  error: 4
