@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Doodad/Resources/Assets.xcassets/AppIcon.appiconset/icon_256x256@1x.png" width="128" height="128" alt="Doodad icon">
+  <img src="docs/icon-2.png" width="128" height="128" alt="Doodad icon">
 </p>
 
 <h1 align="center">Doodad</h1>

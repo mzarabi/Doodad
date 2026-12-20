@@ -152,4 +152,7 @@ for scale in [1, 2] {
     menuBarImages.append(["idiom": "mac", "scale": "\(scale)x", "filename": name])
 }
 try write(menuBarImages, to: menuBarOutput, properties: ["template-rendering-intent": "template"])
+// The README's copy. GitHub caches images by name, so change the number along with the artwork.
+try FileManager.default.createDirectory(at: URL(filePath: "docs"), withIntermediateDirectories: true)
+try render(pixels: 256).write(to: URL(filePath: "docs/icon-2.png"))
 print("Wrote the icons")
