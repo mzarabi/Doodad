@@ -83,7 +83,7 @@ func renderMenuBar(scale: Int, colors: [CGColor] = Array(repeating: .black, coun
     cg.scaleBy(x: CGFloat(scale), y: -CGFloat(scale))
     // The tools reach 320 from the pivot; fit that into the 18 points.
     cg.translateBy(x: 9, y: 9)
-    cg.scaleBy(x: 8.8 / 320, y: 8.8 / 320)
+    cg.scaleBy(x: 8.53 / 320, y: 8.53 / 320)
     cg.translateBy(x: -512, y: -525)
     // In one colour, a cut-out edge tells the tools apart.
     tools(cg, colors: colors) { blade, draw in
