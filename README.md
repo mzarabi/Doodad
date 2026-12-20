@@ -6,74 +6,79 @@
 
 <p align="center">
   <strong>The little things your Mac was missing.</strong><br>
-  A hyper key, a color picker and clipboard history in one small menu bar app.
+  A hyper key, a color picker and a clipboard history, all in your menu bar.
 </p>
 
-<p align="center">macOS 26+ · Swift &amp; SwiftUI · MIT</p>
+<p align="center">For macOS 26 and later · Free and open source</p>
 
 ---
 
-## How it feels
+## What you get
 
+### ⌨️ A hyper key
+
+Turn a key you hardly use into a shortcut superpower. Hold **Caps Lock** and press **T**, and your Mac sees **⌃⌥⇧⌘T**, a shortcut no other app is likely to be using. Tap Caps Lock on its own and you get **Escape**.
+
+Prefer another key? Pick any ⌘, ⌥, ⌃, ⇧ or fn instead.
+
+### 🎨 A color picker
+
+Press **⌃⌥⌘C**, point at anything on screen and click. The color is copied, ready to paste. Your last ten colors are saved in Settings.
+
+### 📋 A clipboard history
+
+Press **⌃⌥⌘V** to find something you copied earlier: text, links, images or colors. Pick it, then paste it wherever you like.
+
+| Press | To |
+| --- | --- |
+| **↩** | Copy the selected item |
+| **⇧↩** | Copy it as plain text |
+| **⌘O** | Open a link in your browser |
+| **⌘P** or **⇥** | Show only one kind of item |
+| **⌃X** | Remove an item |
+
+Keep your history for a day, a week, a month, longer or forever. It starts at one week.
+
+## Your stuff stays yours
+
+- **It never leaves your Mac.** Doodad doesn't connect to the internet.
+- **It's encrypted.** Your saved history is locked with a key kept in your Mac's Keychain.
+- **Passwords are left alone.** Nothing from Passwords or Keychain Access is saved, and you can add more apps to that list. Anything an app marks as a password is skipped too.
+- **You're in charge.** The hyper key and clipboard history stay off until you turn them on.
+
+## Getting started
+
+For now, you build Doodad yourself. You'll need Xcode 26, then run:
+
+```sh
+brew install xcodegen
+git clone https://github.com/mzarabi/Doodad.git && cd Doodad
+make install
 ```
-hold Caps  t      →  ⌃⌥⇧⌘T, for any shortcut you like
-tap  Caps         →  Escape
-⌃ ⌥ ⌘ C           →  pick a color, copied as hex, RGB or HSL
-⌃ ⌥ ⌘ V           →  search what you copied, ↩ copies it again
-```
 
-## Why Doodad
+Doodad appears in your menu bar. Open **Settings** to switch on what you want.
 
-**Any key can be the hyper key.**
-Caps Lock, either ⌘ ⌥ ⌃ ⇧, or fn. Choose which modifiers it sends, and whether a lone tap sends Escape.
+The hyper key needs **Accessibility** permission, and Doodad will ask for it. If your copies aren't showing up in the history, allow Doodad under **System Settings › Privacy & Security › Paste from Other Apps**.
 
-**A color picker with no extra permission.**
-It uses the macOS loupe and keeps your last ten colors.
+## Help, my key is stuck
 
-**Clipboard history that stays on your Mac.**
-What you copied, kept for a day, a week (the default), longer or forever: text with its formatting, images and screenshots, colors and links. Filter by type, or press ↩ to copy an item back (⇧↩ as plain text), ⌘O to open a link in the browser, ⌃X to remove an entry and ⌘P to change the type filter. It's encrypted (AES-GCM, with the key in your Keychain) in files only you can read, up to 500 MB (20 MB per item). Nothing copied from the apps under **Disabled Applications** is recorded (Keychain Access and Passwords to begin with), nor anything an app marks as a password. Copied files aren't kept.
+Quitting Doodad puts your key back to normal. If it crashed and the key still acts strange, just open Doodad again or restart your Mac.
 
-## Privacy & permissions
-
-The hyper key and clipboard history are off until you turn them on.
-
-- **Accessibility.** The hyper key uses an active event tap to add modifiers to what you press.
-- **Clipboard access.** macOS may ask before Doodad reads the clipboard. If copies aren't recorded, allow it under System Settings › Privacy & Security › Paste from Other Apps.
-
-Doodad makes no network connections.
-
-### If a key stays remapped
-
-The hyper key remaps your chosen key to F18 while it's on, and restores it when you turn it off or quit. If Doodad crashes or is force-quit, open it again, restart the Mac, or run this (it clears **all** key mappings set this way):
+You can also paste this into Terminal. It resets every custom key mapping made this way, not only Doodad's:
 
 ```sh
 hidutil property --set '{"UserKeyMapping":[]}'
 ```
 
-## Build from source
-
-Requirements: macOS 26+, Xcode 26+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+## For tinkerers
 
 ```sh
-make test       # generate the project and run unit tests
-make lint       # SwiftLint, strict (brew install swiftlint)
-make run        # build and launch
-make install    # Release build into /Applications, then launch it
-make generate   # just regenerate Doodad.xcodeproj from project.yml
+make run     # build and open
+make test    # run the tests
+make lint    # check code style (brew install swiftlint)
 ```
 
-- `Doodad.xcodeproj` is generated, so don't commit it. Edit `project.yml` instead.
-- macOS ties Accessibility to the app's code signature. Sign with a stable certificate by creating a gitignored `Local.mk` containing `SIGN_IDENTITY = <your certificate name>`.
-- The icons are generated by `swift scripts/make-icon.swift`.
-
-```
-Doodad/
-  App/        entry point, AppModel (wiring), Preferences
-  Features/   HyperKey, ColorPicker, Clipboard
-  Shared/     Accessibility status, global hotkeys
-  Settings/   Settings window and its pages
-DoodadTests/  Swift Testing tests
-```
+The project file is created from `project.yml`, so make your changes there. To avoid granting permission again after every build, put `SIGN_IDENTITY = <your certificate name>` in a file called `Local.mk`.
 
 ## License
 
