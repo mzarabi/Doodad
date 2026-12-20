@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The little things your Mac was missing.</strong><br>
-  A hyper key, a color picker and a clipboard history, all in your menu bar.
+  Handy tools that live in your menu bar.
 </p>
 
 <p align="center">For macOS 26 and later · Free and open source</p>
