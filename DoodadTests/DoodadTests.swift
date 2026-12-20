@@ -127,6 +127,13 @@ struct SettingsTests {
 
 @MainActor
 struct KeepAwakeTests {
+    @Test func iconDrainsWithTheTimeLeft() {
+        let now = Date.now
+        #expect(KeepAwakeIcon.remaining(until: now + 100, of: 100, at: now) == 1)
+        #expect(KeepAwakeIcon.remaining(until: now + 25, of: 100, at: now) == 0.25)
+        #expect(KeepAwakeIcon.remaining(until: now - 5, of: 100, at: now) == 0)
+    }
+
     @Test func turnsOnAndOff() {
         let controller = KeepAwakeController(battery: { nil })
         controller.toggle(.hour)

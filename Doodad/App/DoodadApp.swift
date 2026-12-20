@@ -21,10 +21,8 @@ private struct MenuBarLabel: View {
     var body: some View {
         if model.needsPermission {
             Image(systemName: "exclamationmark.triangle")
-        } else if model.keepAwake.isOn && model.preferences.colorsMenuBarIcon {
-            Image("MenuBarIconAwake")
         } else {
-            Image("MenuBarIcon")
+            Image(nsImage: model.menuBarIcon.image)
         }
     }
 }

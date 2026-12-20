@@ -57,6 +57,8 @@ final class KeepAwakeController {
     /// The duration that was chosen, or `nil` while off.
     private(set) var active: KeepAwakeDuration?
     private(set) var endsAt: Date?
+    /// How long the run lasts in seconds, or `nil` if it has no end.
+    private(set) var length: TimeInterval?
     /// Why it was turned off or wouldn't turn on.
     private(set) var message: String?
 
@@ -86,7 +88,8 @@ final class KeepAwakeController {
         message = nil
         active = duration
         let length = length ?? duration.length
-        endsAt = length.map { Date.now.addingTimeInterval(TimeInterval($0.components.seconds)) }
+        self.length = length.map { $0 / .seconds(1) }
+        endsAt = self.length.map { Date.now.addingTimeInterval($0) }
         hold()
         if let length {
             // The sleep's clock keeps running while the Mac is asleep, so the end time holds.
@@ -102,6 +105,7 @@ final class KeepAwakeController {
         timer = nil
         active = nil
         endsAt = nil
+        length = nil
         release()
     }
 

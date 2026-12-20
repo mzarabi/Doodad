@@ -113,7 +113,7 @@ extension SettingsItem {
         subtitle: "At 20% or less, when not plugged in.", keywords: "power charger")
     static let colorsMenuBarIcon = SettingsItem(
         tab: .keepAwake, section: "Behavior", title: "Colour the menu bar icon",
-        subtitle: "Lights it up while the Mac is being kept awake.", keywords: "color indicator")
+        subtitle: "Lights it up while the Mac is kept awake, and drains as a timer runs out.", keywords: "color indicator")
 
     static let windowsEnabled = SettingsItem(
         tab: .windows, section: "Window management", title: "Move windows with shortcuts",

@@ -43,7 +43,7 @@ Keep your history for a day, a week, a month, longer or forever. It starts at on
 
 ### ☕ Keep awake
 
-Stop your Mac from dozing off during a download, a long task or a presentation. Pick a time from the menu bar, or press **⌃⌥⌘K**. The menu bar icon lights up in colour while it's on. It turns itself off if the battery runs low, and closing the lid still puts your Mac to sleep.
+Stop your Mac from dozing off during a download, a long task or a presentation. Pick a time from the menu bar, or press **⌃⌥⌘K**. The menu bar nut twists and turns amber while it's on, and the amber drains away as your time runs out. It turns itself off if the battery runs low, and closing the lid still puts your Mac to sleep.
 
 ### 🪟 Window management
 

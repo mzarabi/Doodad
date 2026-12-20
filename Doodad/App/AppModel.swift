@@ -9,6 +9,7 @@ final class AppModel {
     let colorPicker: ColorPickerController
     let clipboard: ClipboardController
     let keepAwake = KeepAwakeController()
+    let menuBarIcon = KeepAwakeIcon()
     let windows = WindowController()
 
     @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
@@ -59,6 +60,7 @@ final class AppModel {
         observe { [weak self] in self?.applyHotkeys() }
         observe { [weak self] in self?.applyDockVisibility() }
         observe { [weak self] in self?.applyKeepAwake() }
+        observe { [weak self] in self?.applyMenuBarIcon() }
         if preferences.keepAwakeAtLaunch { keepAwake.start(preferences.keepAwakeDuration) }
     }
 
@@ -106,6 +108,12 @@ final class AppModel {
     private func applyKeepAwake() {
         keepAwake.keepsScreenOn = preferences.keepsScreenOn
         keepAwake.stopsOnLowBattery = preferences.stopsOnLowBattery
+    }
+
+    private func applyMenuBarIcon() {
+        menuBarIcon.update(
+            isOn: keepAwake.isOn, length: keepAwake.length, endsAt: keepAwake.endsAt,
+            colored: preferences.colorsMenuBarIcon)
     }
 
     private func applyHotkeys() {
