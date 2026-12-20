@@ -10,6 +10,13 @@ struct ClipboardSettingsView: View {
                 SettingsRow(.clipboardEnabled) {
                     SettingsSwitch(isOn: $preferences.clipboardEnabled)
                 }
+                SettingsRow(.clipboardRetention) {
+                    Picker("", selection: $preferences.clipboardRetention) {
+                        ForEach(ClipboardRetention.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .settingsMenu()
+                }
                 SettingsRow(.clipboardShortcut) {
                     ShortcutRecorder(
                         preferences: preferences,
@@ -19,9 +26,13 @@ struct ClipboardSettingsView: View {
                 }
                 SettingsRow(.clipboardClear) {
                     Button("Clear") { clipboard.clear() }
-                        .disabled(clipboard.history.items.isEmpty)
+                        .disabled(clipboard.items.isEmpty && !clipboard.isLocked)
                 }
             }
+            if clipboard.isLocked {
+                ErrorLabel(message: "The saved history can't be unlocked. Reopen Doodad, or press Clear to start over.")
+            }
+            DisabledAppsSection(preferences: preferences)
             if preferences.clipboardEnabled && clipboard.isBlocked {
                 ErrorLabel(message: "New copies aren't recorded. Allow Doodad under Privacy & Security › Paste from Other Apps.")
             }

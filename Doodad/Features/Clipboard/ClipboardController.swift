@@ -1,25 +1,51 @@
 import AppKit
-import Carbon.HIToolbox
 import Observation
 import os
 
-/// Watches the clipboard, keeps the history and pastes from it.
+/// Watches the clipboard and copies from the history.
 @Observable
 final class ClipboardController {
-    private(set) var history: ClipboardHistory
+    private(set) var items: [ClipboardItem]
     /// macOS is set to ask or refuse, so copies can't be recorded without a prompt each time.
     private(set) var isBlocked = false
+    /// The saved history couldn't be decrypted, so nothing is recorded until it's cleared.
+    private(set) var isLocked = false
 
-    @ObservationIgnored private let store: ClipboardStore
+    @ObservationIgnored var disabledApps: Set<String> = []
+    /// Apps that have been in front since the last check. macOS doesn't say who made a copy, and
+    /// the user may have switched away before it's noticed.
+    @ObservationIgnored private var recentApps: Set<String> = []
+    @ObservationIgnored private var lastFrontApp: String?
+    @ObservationIgnored private var activation: NSObjectProtocol?
+    @ObservationIgnored let store: ClipboardStore
+    @ObservationIgnored private let library: ClipboardLibrary
     @ObservationIgnored private let pasteboard = NSPasteboard.general
     @ObservationIgnored private var poll: Task<Void, Never>?
+    @ObservationIgnored private var expiry: Task<Void, Never>?
     @ObservationIgnored private var changeCount = 0
     @ObservationIgnored private lazy var panel = ClipboardPanelController(clipboard: self)
     private static let log = Logger(subsystem: "dev.zarabi.Doodad", category: "Clipboard")
 
-    init(store: ClipboardStore = .standard) {
+    init(store: ClipboardStore = .standard()) {
         self.store = store
-        history = ClipboardHistory(items: store.load())
+        let saved = store.load()
+        items = saved ?? []
+        isLocked = saved == nil
+        Self.log.notice("History: \(saved.map { "\($0.count) items" } ?? "locked", privacy: .public)")
+        library = ClipboardLibrary(store: store, items: saved)
+    }
+
+    /// Old items are deleted now and as they age, whether or not new copies are being recorded.
+    func setRetention(_ retention: ClipboardRetention) {
+        expiry?.cancel()
+        expiry = Task { [weak self, library] in
+            var latest = await library.setRetention(retention)
+            while !Task.isCancelled {
+                self?.items = latest
+                try? await Task.sleep(for: .seconds(600))
+                latest = await library.expire()
+            }
+        }
     }
 
     func setEnabled(_ enabled: Bool) {
@@ -29,39 +55,74 @@ final class ClipboardController {
         guard enabled else { return }
         // What was copied before history was turned on is left alone.
         changeCount = pasteboard.changeCount
+        watchFrontmostApp()
         Self.log.info("Clipboard access behavior: \(self.pasteboard.accessBehavior.rawValue)")
         poll = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(500))
-                self?.check()
+                await self?.check()
             }
         }
     }
 
-    private func check() {
+    private func watchFrontmostApp() {
+        guard activation == nil else { return }
+        activation = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let id = app?.bundleIdentifier else { return }
+            MainActor.assumeIsolated { _ = self?.recentApps.insert(id) }
+        }
+    }
+
+    private func check() async {
         // `.default` means macOS has never prompted for this app. Once it has, it reports `.ask`
         // until the user chooses in System Settings.
         let behavior = pasteboard.accessBehavior
         let blocked = behavior == .ask || behavior == .alwaysDeny
         if blocked != isBlocked { isBlocked = blocked }
+        // Whoever was in front at the last check is the likeliest to have made a copy since.
+        let previousApp = recentApps.count == 1 ? recentApps.first : lastFrontApp
+        lastFrontApp = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        var sources = recentApps
+        if let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
+            sources.insert(front)
+            recentApps = [front]
+        }
         guard pasteboard.changeCount != changeCount else { return }
         changeCount = pasteboard.changeCount
         // Checked first, so a blocked app doesn't touch the contents and raise a prompt.
         guard !blocked else { return }
-        let types = pasteboard.types?.map(\.rawValue) ?? []
-        guard ClipboardHistory.shouldRecord(types: types),
-              let text = pasteboard.string(forType: .string) else { return }
-        history.add(text)
-        save()
+        // Some apps name themselves on the pasteboard.
+        let named = pasteboard.string(forType: .init("org.nspasteboard.source"))
+        if let named { sources.insert(named) }
+        guard ClipboardHistory.shouldRecord(sources: sources, disabled: disabledApps),
+              let copy = ClipboardCopy(reading: pasteboard) else { return }
+        items = await library.record(copy, from: named ?? previousApp ?? lastFrontApp)
     }
 
     func clear() {
-        history.clear()
-        save()
+        Task {
+            items = await library.clear()
+            // Without the key there's still nothing that can be saved.
+            isLocked = store.cipher == nil
+        }
+    }
+
+    func remove(_ item: ClipboardItem) {
+        Task { items = await library.remove(item.id) }
+    }
+
+    func open(_ item: ClipboardItem) {
+        guard let url = item.url else { return }
+        panel.hide()
+        NSWorkspace.shared.open(url)
     }
 
     func showPanel() {
         guard poll != nil else { return }
+        Task { items = await library.expire() }
         panel.show()
     }
 
@@ -69,32 +130,12 @@ final class ClipboardController {
         if panel.isVisible { panel.hide() } else { showPanel() }
     }
 
-    /// Puts the item on the clipboard and, with Accessibility, pastes it into the app in front.
-    func paste(_ item: ClipboardItem) {
+    /// Puts the item back on the clipboard, ready to paste wherever you like.
+    func copy(_ item: ClipboardItem, plain: Bool = false) {
         panel.hide()
-        pasteboard.clearContents()
-        pasteboard.setString(item.text, forType: .string)
+        guard item.write(to: pasteboard, store: store, plain: plain) else { return }
         // Our own write isn't a new copy, but the item moves to the top.
         changeCount = pasteboard.changeCount
-        history.add(item.text)
-        save()
-        guard AXIsProcessTrusted() else { return }
-        Task {
-            // Gives the previous window time to take keyboard focus back.
-            try? await Task.sleep(for: .milliseconds(80))
-            for down in [true, false] {
-                let event = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down)
-                event?.flags = .maskCommand
-                event?.post(tap: .cgSessionEventTap)
-            }
-        }
-    }
-
-    private func save() {
-        do {
-            try store.save(history.items)
-        } catch {
-            Self.log.error("Couldn't save the clipboard history: \(error.localizedDescription)")
-        }
+        Task { items = await library.moveToTop(item) }
     }
 }

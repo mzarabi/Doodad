@@ -1,14 +1,9 @@
 import Foundation
 
-nonisolated struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
-    var id = UUID()
-    var text: String
-}
-
 /// The rules for what is kept, newest first.
 nonisolated struct ClipboardHistory: Equatable, Sendable {
-    static let limit = 200
-    static let maxLength = 100_000
+    /// All stored data together. The oldest items go first when it's exceeded.
+    static let sizeLimit = 500_000_000
 
     /// Markers from nspasteboard.org: password managers and apps use them to say "don't keep this".
     static let skippedTypes: Set<String> = [
@@ -20,26 +15,102 @@ nonisolated struct ClipboardHistory: Equatable, Sendable {
     private(set) var items: [ClipboardItem]
 
     init(items: [ClipboardItem] = []) {
-        self.items = Array(items.prefix(Self.limit))
+        self.items = items
+    }
+
+    /// `sources` are the apps the copy may have come from.
+    static func shouldRecord(sources: Set<String>, disabled: Set<String>) -> Bool {
+        sources.isDisjoint(with: disabled)
     }
 
     static func shouldRecord(types: [String]) -> Bool {
         skippedTypes.isDisjoint(with: types)
     }
 
-    mutating func add(_ text: String) {
-        guard !text.allSatisfy(\.isWhitespace), text.count <= Self.maxLength else { return }
-        items.removeAll { $0.text == text }
-        items.insert(ClipboardItem(text: text), at: 0)
-        if items.count > Self.limit { items.removeLast(items.count - Self.limit) }
+    /// Puts the item first, replacing an earlier copy of the same thing.
+    mutating func add(_ item: ClipboardItem, at date: Date = .now, sizeLimit: Int = ClipboardHistory.sizeLimit) {
+        var item = item
+        item.date = date
+        if let earlier = items.first(where: { $0.key == item.key }) {
+            item.firstCopied = earlier.firstCopied
+            // Copying from history brings back the same item. That isn't another copy.
+            item.copies = earlier.id == item.id ? earlier.copies : earlier.copies + 1
+            item.app = item.app ?? earlier.app
+        } else {
+            item.firstCopied = date
+        }
+        items.removeAll { $0.key == item.key }
+        items.insert(item, at: 0)
+        var total = items.reduce(0) { $0 + $1.size }
+        while total > sizeLimit, items.count > 1 {
+            total -= items.removeLast().size
+        }
+    }
+
+    /// Drops what's older than `retention` allows. Returns `true` if anything was.
+    @discardableResult
+    mutating func expire(_ retention: ClipboardRetention, now: Date = .now) -> Bool {
+        guard let age = retention.maxAge else { return false }
+        let count = items.count
+        items.removeAll { now.timeIntervalSince($0.date) > age }
+        return items.count < count
+    }
+
+    mutating func remove(_ id: ClipboardItem.ID) {
+        items.removeAll { $0.id == id }
     }
 
     mutating func clear() {
         items = []
     }
+}
 
-    func matching(_ query: String) -> [ClipboardItem] {
+nonisolated enum ClipboardRetention: String, PreferenceOption {
+    case day, week, month, threeMonths, year, forever
+
+    var title: String {
+        switch self {
+        case .day: "1 Day"
+        case .week: "1 Week"
+        case .month: "1 Month"
+        case .threeMonths: "3 Months"
+        case .year: "1 Year"
+        case .forever: "Forever"
+        }
+    }
+
+    var maxAge: TimeInterval? {
+        let day: TimeInterval = 86_400
+        return switch self {
+        case .day: day
+        case .week: 7 * day
+        case .month: 30 * day
+        case .threeMonths: 90 * day
+        case .year: 365 * day
+        case .forever: nil
+        }
+    }
+}
+
+nonisolated enum ClipboardFilter: String, PreferenceOption {
+    case all, text, images, colors, links
+
+    func includes(_ kind: ClipboardKind) -> Bool {
+        switch self {
+        case .all: true
+        case .text: kind == .text || kind == .richText
+        case .images: kind == .image
+        case .colors: kind == .color
+        case .links: kind == .link
+        }
+    }
+}
+
+extension [ClipboardItem] {
+    nonisolated func matching(_ query: String, filter: ClipboardFilter = .all) -> [ClipboardItem] {
         let query = query.trimmingCharacters(in: .whitespaces)
-        return query.isEmpty ? items : items.filter { $0.text.localizedStandardContains(query) }
+        return self.filter {
+            filter.includes($0.kind) && (query.isEmpty || $0.searchText.localizedStandardContains(query))
+        }
     }
 }

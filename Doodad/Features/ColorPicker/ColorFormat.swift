@@ -18,6 +18,37 @@ nonisolated struct PickedColor: Codable, Equatable, Hashable, Sendable {
         self.init(red: byte(red), green: byte(green), blue: byte(blue))
     }
 
+    /// Reads `#RRGGBB` (with optional alpha, or short `#RGB`), `rgb()` and `hsl()`. The whole
+    /// text has to be the color. Alpha is ignored.
+    init?(code: String) {
+        let code = code.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if code.hasPrefix("#") {
+            var digits = String(code.dropFirst())
+            guard digits.allSatisfy(\.isHexDigit) else { return nil }
+            // `#123` is more likely an issue number than a color.
+            if digits.count == 3, digits.contains(where: \.isLetter) { digits = digits.map { "\($0)\($0)" }.joined() }
+            guard digits.count == 6 || digits.count == 8, let value = Int(digits.prefix(6), radix: 16) else { return nil }
+            self.init(red: value >> 16, green: value >> 8 & 0xFF, blue: value & 0xFF)
+            return
+        }
+        guard let match = code.wholeMatch(of: /(rgb|hsl)a?\(([^()]*)\)/) else { return nil }
+        let numbers = match.2.split(whereSeparator: { " ,/%".contains($0) }).map { Double($0) }
+        guard numbers.count == 3 || numbers.count == 4, numbers.allSatisfy({ $0 != nil }) else { return nil }
+        let values = numbers.compactMap(\.self)
+        if match.1 == "rgb" {
+            guard values.prefix(3).allSatisfy({ (0...255).contains($0) }) else { return nil }
+            self.init(red: values[0] / 255, green: values[1] / 255, blue: values[2] / 255)
+        } else {
+            guard (0...360).contains(values[0]), values[1...2].allSatisfy({ (0...100).contains($0) }) else { return nil }
+            let saturation = values[1] / 100, lightness = values[2] / 100
+            func channel(_ offset: Double) -> Double {
+                let k = (offset + values[0] / 30).truncatingRemainder(dividingBy: 12)
+                return lightness - saturation * min(lightness, 1 - lightness) * max(-1, min(k - 3, 9 - k, 1))
+            }
+            self.init(red: channel(0), green: channel(8), blue: channel(4))
+        }
+    }
+
     /// Hue in degrees, saturation and lightness in percent.
     var hsl: (hue: Int, saturation: Int, lightness: Int) {
         let r = Double(red) / 255, g = Double(green) / 255, b = Double(blue) / 255

@@ -19,6 +19,11 @@ final class Preferences {
     var colorShortcut: Shortcut { didSet { store(colorShortcut, forKey: Keys.colorShortcut) } }
 
     var clipboardEnabled: Bool { didSet { defaults.set(clipboardEnabled, forKey: Keys.clipboardEnabled) } }
+    /// Bundle IDs of apps whose copies aren't recorded.
+    var disabledApps: [String] { didSet { defaults.set(disabledApps, forKey: Keys.disabledApps) } }
+    var clipboardRetention: ClipboardRetention {
+        didSet { defaults.set(clipboardRetention.rawValue, forKey: Keys.clipboardRetention) }
+    }
     var clipboardShortcut: Shortcut { didSet { store(clipboardShortcut, forKey: Keys.clipboardShortcut) } }
 
     /// Global hotkeys are released while a new one is being recorded. Not saved.
@@ -30,6 +35,9 @@ final class Preferences {
         get { appVisibility.showsMenuBar }
         set { appVisibility = AppVisibility(menuBar: newValue, dock: appVisibility.showsDock) }
     }
+
+    /// Keychain Access and Passwords. Others can be added in Settings.
+    static let defaultDisabledApps = ["com.apple.keychainaccess", "com.apple.Passwords"]
 
     static let defaultColorShortcut = Shortcut.controlOptionCommand(keyCode: 8, label: "C")
     static let defaultClipboardShortcut = Shortcut.controlOptionCommand(keyCode: 9, label: "V")
@@ -58,6 +66,8 @@ final class Preferences {
         recentColors = Self.decoded(defaults, Keys.recentColors) ?? []
         colorShortcut = Self.decoded(defaults, Keys.colorShortcut) ?? Self.defaultColorShortcut
         clipboardEnabled = defaults.bool(forKey: Keys.clipboardEnabled)
+        disabledApps = defaults.stringArray(forKey: Keys.disabledApps) ?? Self.defaultDisabledApps
+        clipboardRetention = Self.option(defaults, Keys.clipboardRetention, default: .week)
         clipboardShortcut = Self.decoded(defaults, Keys.clipboardShortcut) ?? Self.defaultClipboardShortcut
     }
 
@@ -71,6 +81,8 @@ final class Preferences {
         static let recentColors = "recentColors"
         static let colorShortcut = "colorShortcut"
         static let clipboardEnabled = "clipboardEnabled"
+        static let disabledApps = "disabledApps"
+        static let clipboardRetention = "clipboardRetention"
         static let clipboardShortcut = "clipboardShortcut"
     }
 }

@@ -49,7 +49,7 @@ extension SettingsTab {
 extension SettingsItem {
     static let permission = SettingsItem(
         tab: .general, section: "Permission", title: "Accessibility",
-        keywords: "permission access granted grant hyper key paste")
+        keywords: "permission access granted grant hyper key")
     static let launchAtLogin = SettingsItem(
         tab: .general, section: "Startup", title: "Launch at login", keywords: "startup")
     static let appVisibility = SettingsItem(
@@ -80,18 +80,25 @@ extension SettingsItem {
 
     static let clipboardEnabled = SettingsItem(
         tab: .clipboard, section: "History", title: "Keep clipboard history",
-        subtitle: "The last 200 pieces of text you copy. Passwords marked by your password manager are skipped.",
-        keywords: "copy paste")
+        subtitle: "Text, images, colors and links you copy.",
+        keywords: "copy paste pictures screenshots formatting")
+    static let clipboardRetention = SettingsItem(
+        tab: .clipboard, section: "History", title: "Keep history for",
+        subtitle: "Older copies are deleted.", keywords: "expire retention day week month year forever age")
     static let clipboardShortcut = SettingsItem(
         tab: .clipboard, section: "History", title: "Shortcut", keywords: "hotkey keyboard open history")
+    static let disabledApps = SettingsItem(
+        tab: .clipboard, section: "Privacy", title: "Disabled Applications",
+        subtitle: "Clipboard changes from these applications will not be recorded.",
+        keywords: "password keychain 1password bitwarden exclude ignore block apps")
     static let clipboardClear = SettingsItem(
         tab: .clipboard, section: "History", title: "Clear history",
-        subtitle: "Stored on this Mac only.", keywords: "delete forget erase")
+        subtitle: "Encrypted and stored on this Mac only, up to 500 MB.", keywords: "delete forget erase storage encryption private")
 
     static let all: [SettingsItem] = [
         permission, launchAtLogin, appVisibility,
         hyperEnabled, hyperSource, hyperModifiers, hyperTap,
         colorPick, colorShortcut, colorFormat, recentColors,
-        clipboardEnabled, clipboardShortcut, clipboardClear,
+        clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps,
     ]
 }

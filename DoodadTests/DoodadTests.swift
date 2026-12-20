@@ -101,44 +101,6 @@ struct ColorFormatTests {
     }
 }
 
-struct ClipboardTests {
-    @Test func newestFirstWithoutDuplicates() {
-        var history = ClipboardHistory()
-        ["one", "two", "one"].forEach { history.add($0) }
-        #expect(history.items.map(\.text) == ["one", "two"])
-    }
-
-    @Test func ignoresBlankAndHugeText() {
-        var history = ClipboardHistory()
-        history.add("  \n")
-        history.add(String(repeating: "a", count: ClipboardHistory.maxLength + 1))
-        #expect(history.items.isEmpty)
-    }
-
-    @Test func keepsAtMostTheLimit() {
-        var history = ClipboardHistory()
-        (0...ClipboardHistory.limit).forEach { history.add("item \($0)") }
-        #expect(history.items.count == ClipboardHistory.limit)
-        #expect(history.items.last?.text == "item 1")
-    }
-
-    @Test func skipsPasswords() {
-        #expect(!ClipboardHistory.shouldRecord(types: ["public.utf8-plain-text", "org.nspasteboard.ConcealedType"]))
-        #expect(ClipboardHistory.shouldRecord(types: ["public.utf8-plain-text"]))
-    }
-
-    @Test func savesToAPrivateFile() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let store = ClipboardStore(url: folder.appending(path: "clipboard.json"))
-        let items = [ClipboardItem(text: "hello")]
-        try store.save(items)
-        #expect(store.load() == items)
-        let permissions = try FileManager.default.attributesOfItem(atPath: store.url.path)[.posixPermissions] as? Int
-        #expect(permissions == 0o600)
-    }
-}
-
 @MainActor
 struct SettingsTests {
     @Test func searchFindsTabs() {

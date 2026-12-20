@@ -24,7 +24,7 @@ final class AppModel {
     @ObservationIgnored private var settingsOpen = false
 
     var needsPermission: Bool {
-        !access.isTrusted && (preferences.hyperEnabled || preferences.clipboardEnabled)
+        !access.isTrusted && preferences.hyperEnabled
     }
 
     init(preferences: Preferences = Preferences()) {
@@ -40,6 +40,7 @@ final class AppModel {
         access.start()
         observe { [weak self] in self?.applyHyperKey() }
         observe { [weak self] in self?.applyClipboard() }
+        observe { [weak self] in self?.applyRetention() }
         observe { [weak self] in self?.applyHotkeys() }
         observe { [weak self] in self?.applyDockVisibility() }
     }
@@ -72,7 +73,12 @@ final class AppModel {
     }
 
     private func applyClipboard() {
+        clipboard.disabledApps = Set(preferences.disabledApps)
         clipboard.setEnabled(preferences.clipboardEnabled)
+    }
+
+    private func applyRetention() {
+        clipboard.setRetention(preferences.clipboardRetention)
     }
 
     private func applyHotkeys() {

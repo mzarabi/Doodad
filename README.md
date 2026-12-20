@@ -19,7 +19,7 @@
 hold Caps  t      →  ⌃⌥⇧⌘T, for any shortcut you like
 tap  Caps         →  Escape
 ⌃ ⌥ ⌘ C           →  pick a color, copied as hex, RGB or HSL
-⌃ ⌥ ⌘ V           →  search what you copied, ↩ pastes it
+⌃ ⌥ ⌘ V           →  search what you copied, ↩ copies it again
 ```
 
 ## Why Doodad
@@ -31,13 +31,13 @@ Caps Lock, either ⌘ ⌥ ⌃ ⇧, or fn. Choose which modifiers it sends, and w
 It uses the macOS loupe and keeps your last ten colors.
 
 **Clipboard history that stays on your Mac.**
-The last 200 pieces of text, in a file only you can read. Copies marked as passwords are skipped.
+What you copied, kept for a day, a week (the default), longer or forever: text with its formatting, images and screenshots, colors and links. Filter by type, or press ↩ to copy an item back (⇧↩ as plain text), ⌘O to open a link in the browser, ⌃X to remove an entry and ⌘P to change the type filter. It's encrypted (AES-GCM, with the key in your Keychain) in files only you can read, up to 500 MB (20 MB per item). Nothing copied from the apps under **Disabled Applications** is recorded (Keychain Access and Passwords to begin with), nor anything an app marks as a password. Copied files aren't kept.
 
 ## Privacy & permissions
 
 The hyper key and clipboard history are off until you turn them on.
 
-- **Accessibility.** The hyper key uses an active event tap to add modifiers to what you press. History uses it to send ⌘V.
+- **Accessibility.** The hyper key uses an active event tap to add modifiers to what you press.
 - **Clipboard access.** macOS may ask before Doodad reads the clipboard. If copies aren't recorded, allow it under System Settings › Privacy & Security › Paste from Other Apps.
 
 Doodad makes no network connections.

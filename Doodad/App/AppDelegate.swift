@@ -4,17 +4,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var terminationSignal: DispatchSourceSignal?
 
-    /// Unit tests run inside the app. They must not remap keys or watch the clipboard.
-    private var isTesting: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
-
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard !isTesting else { return }
+        guard !ProcessInfo.processInfo.isTesting else { return }
         quitCleanlyOnSIGTERM()
         model.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        guard !isTesting else { return }
+        guard !ProcessInfo.processInfo.isTesting else { return }
         model.stop()
     }
 
@@ -48,4 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func pickColor() { model.colorPicker.pick() }
     @objc private func showClipboard() { model.clipboard.showPanel() }
+}
+
+extension ProcessInfo {
+    /// Unit tests run inside the app. They must not remap keys or touch the clipboard and its history.
+    nonisolated var isTesting: Bool { environment["XCTestConfigurationFilePath"] != nil }
 }
