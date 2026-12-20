@@ -4,6 +4,8 @@ extension ClipboardItem {
     /// One line for the list.
     var title: String {
         switch kind {
+        case .files:
+            filePaths.map { URL(filePath: $0).lastPathComponent }.joined(separator: ", ")
         case .image:
             // The address a web image came with is for searching, not for the title.
             searchText.components(separatedBy: " http").first ?? searchText
@@ -18,6 +20,11 @@ extension ClipboardItem {
         kind == .link ? URL(string: searchText.trimmingCharacters(in: .whitespacesAndNewlines)) : nil
     }
 
+    /// Whether a remembered file has since been moved or deleted.
+    var isMissing: Bool {
+        filePaths.contains { !FileManager.default.fileExists(atPath: $0) }
+    }
+
     var symbol: String {
         switch kind {
         case .text: "doc.text"
@@ -25,6 +32,7 @@ extension ClipboardItem {
         case .link: "link"
         case .image: "photo"
         case .color: "paintpalette"
+        case .files: "doc"
         }
     }
 
@@ -35,6 +43,7 @@ extension ClipboardItem {
         case .link: "Link"
         case .image: "Image"
         case .color: "Color"
+        case .files: filePaths.count == 1 ? "File" : "Files"
         }
     }
 }

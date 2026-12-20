@@ -27,7 +27,7 @@ Press **⌃⌥⌘C**, point at anything on screen and click. The color is copied
 
 ### 📋 A clipboard history
 
-Press **⌃⌥⌘V** to find something you copied earlier: text, links, images or colors. Pick it, then paste it wherever you like.
+Press **⌃⌥⌘V** to find something you copied earlier: text, links, images, colors or files. Pick it, then paste it wherever you like.
 
 | Press | To |
 | --- | --- |
@@ -36,6 +36,8 @@ Press **⌃⌥⌘V** to find something you copied earlier: text, links, images o
 | **⌘O** | Open a link in your browser |
 | **⌘P** or **⇥** | Show only one kind of item |
 | **⌃X** | Remove an item |
+
+For files, Doodad remembers where they are rather than making a copy, so one you've since moved or deleted can't be copied again.
 
 Keep your history for a day, a week, a month, longer or forever. It starts at one week.
 

@@ -49,7 +49,7 @@ nonisolated struct ClipboardStore: Sendable {
     }
 
     private static func decode(_ data: Data) -> [ClipboardItem]? {
-        (try? JSONDecoder().decode([SavedItem].self, from: data))?.compactMap(\.item)
+        try? JSONDecoder().decode([ClipboardItem].self, from: data)
     }
 
     /// Writes encrypted copies under new names, then the list that refers to them, which removes
@@ -123,17 +123,5 @@ nonisolated struct ClipboardStore: Sendable {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
         }
-    }
-}
-
-/// Files were briefly kept in history. Those entries are dropped, without losing the rest.
-nonisolated private struct SavedItem: Decodable {
-    let item: ClipboardItem?
-
-    private enum CodingKeys: CodingKey { case kind }
-
-    init(from decoder: Decoder) throws {
-        let kind = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(String.self, forKey: .kind)
-        item = kind == "files" ? nil : try ClipboardItem(from: decoder)
     }
 }

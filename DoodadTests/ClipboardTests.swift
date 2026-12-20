@@ -70,12 +70,61 @@ struct ClipboardTests {
         #expect(try #require(copy.makeItem()).item.kind == .image)
     }
 
-    @Test func filesAreNotKept() throws {
-        let file = Data(URL(filePath: "/tmp/one.png").dataRepresentation)
-        let source = pasteboard([[.fileURL: file, .string: Data("one.png".utf8), .png: try png()]])
+    @Test func filesAreKeptAsLocationsOnly() throws {
+        let urls = [URL(filePath: "/Users/Shared/one.txt"), URL(filePath: "/Users/Shared/two.png")]
+        let source = pasteboard(urls.map {
+            [.fileURL: $0.dataRepresentation, .string: Data($0.lastPathComponent.utf8), .png: Data([1])]
+        })
         defer { source.releaseGlobally() }
-        #expect(ClipboardCopy(reading: source) == nil)
-        #expect(ClipboardCopy(parts: [["public.file-url": file, "public.utf8-plain-text": Data("one".utf8)]]).makeItem() == nil)
+        let copy = try #require(ClipboardCopy(reading: source))
+        let (item, blobs) = try #require(copy.makeItem())
+        #expect(item.kind == .files)
+        #expect(item.filePaths == urls.map(\.path))
+        #expect(blobs.isEmpty)
+    }
+
+    @Test func copyingFilesBackGivesTheFiles() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "report.txt")
+        try Data("x".utf8).write(to: file)
+        let target = NSPasteboard.withUniqueName()
+        defer { target.releaseGlobally() }
+        let item = ClipboardItem(kind: .files, searchText: file.path)
+        #expect(item.write(to: target, store: store))
+        #expect(target.data(forType: .fileURL) != nil)
+
+        try FileManager.default.removeItem(at: file)
+        #expect(item.isMissing)
+        #expect(!item.write(to: target, store: store))
+    }
+
+    @Test func pictureFilesHaveAPreview() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "picture.png")
+        try png(width: 64, height: 48).write(to: file)
+        #expect(await FileThumbnail.generate(file.path, size: CGSize(width: 40, height: 40)) != nil)
+        #expect(await FileThumbnail.generate(folder.appending(path: "gone.png").path, size: CGSize(width: 40, height: 40)) == nil)
+    }
+
+    @Test func fileReferencesBecomePaths() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "report.txt")
+        try Data("x".utf8).write(to: file)
+        // Core Foundation, because Swift's `URL` turns a reference straight back into a path.
+        let reference = try #require(CFURLCreateFileReferenceURL(nil, file as CFURL, nil)).takeRetainedValue()
+        let copy = ClipboardCopy(parts: [["public.file-url": Data((CFURLGetString(reference) as String).utf8)]])
+        #expect(try #require(copy.makeItem()).item.filePaths.first?.hasSuffix("/report.txt") == true)
+    }
+
+    @Test func aPictureSharedAsATemporaryFileStaysAPicture() throws {
+        let file = URL(filePath: "/tmp/shot.png").dataRepresentation
+        let source = pasteboard([[.fileURL: file, .png: try png()]])
+        defer { source.releaseGlobally() }
+        let copy = try #require(ClipboardCopy(reading: source))
+        #expect(copy.makeItem()?.item.kind == .image)
     }
 
     @Test func colorCodesAreColors() {
@@ -101,15 +150,6 @@ struct ClipboardTests {
         #expect(item.searchText == "#FF0000")
         #expect(target.data(forType: .color) == data)
         #expect(target.string(forType: .string) == "#FF0000")
-    }
-
-    @Test func savedFilesAreDropped() throws {
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let saved = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"files","searchText":"/tmp/a","parts":[]},"#
-            + #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FE","kind":"text","searchText":"kept","parts":[]}]"#
-        try Data(saved.utf8).write(to: store.url)
-        #expect(store.load()?.map(\.searchText) == ["kept"])
     }
 
     @Test func linksAndBlanks() throws {

@@ -15,8 +15,7 @@ nonisolated struct ClipboardCopy: Sendable {
     private static let png = "public.png"
     private static let tiff = "public.tiff"
     private static let color = NSPasteboard.PasteboardType.color.rawValue
-    /// A copy offering any of these is a file, and isn't kept.
-    private static let fileTypes: Set<String> = ["public.file-url", "NSFilenamesPboardType"]
+    private static let fileURL = "public.file-url"
     private static let url = "public.url"
     /// Only these are read: asking for another type can make the source app produce it.
     private static let keptTypes = [string, rtf, html, png, tiff, color, url]
@@ -27,13 +26,20 @@ nonisolated struct ClipboardCopy: Sendable {
         self.parts = parts
     }
 
-    /// `nil` if there's nothing to keep, it's a file, or it's marked as not to be kept.
+    /// `nil` if there's nothing to keep, or the copy is marked as not to be kept.
     @MainActor
     init?(reading pasteboard: NSPasteboard) {
         let items = pasteboard.pasteboardItems ?? []
         let types = items.flatMap { $0.types.map(\.rawValue) }
-        // Files are checked before reading anything: their names and icons would pass for text and images.
-        guard ClipboardHistory.shouldRecord(types: types), Self.fileTypes.isDisjoint(with: types) else { return nil }
+        guard ClipboardHistory.shouldRecord(types: types) else { return nil }
+        // For files only the addresses are read: their names and icons would pass for text and images.
+        let files = items.compactMap { $0.data(forType: .init(Self.fileURL)) }
+        let hasImage = types.contains(Self.png) || types.contains(Self.tiff)
+        // Some apps share a picture as a temporary file too. That file won't last, so keep the picture.
+        if !files.isEmpty && !(hasImage && files.allSatisfy(Self.isTemporary)) {
+            parts = files.map { [Self.fileURL: $0] }
+            return
+        }
         parts = items.compactMap { item in
             let offered = Set(item.types.map(\.rawValue))
             var data: [String: Data] = [:]
@@ -63,7 +69,12 @@ nonisolated struct ClipboardCopy: Sendable {
             }
         }
 
-        if parts.contains(where: { !Self.fileTypes.isDisjoint(with: $0.keys) }) { return nil }
+        let files = parts.compactMap { $0[Self.fileURL] }
+        if !files.isEmpty && !(imageData() != nil && files.allSatisfy(Self.isTemporary)) {
+            let paths = files.compactMap(Self.path).joined(separator: "\n")
+            guard !paths.isEmpty, paths.count <= Self.maxTextLength else { return nil }
+            return (ClipboardItem(kind: .files, searchText: paths), [:])
+        }
 
         let text = parts.compactMap { $0[Self.string].map { String(decoding: $0, as: UTF8.self) } }
             .joined(separator: "\n")
@@ -92,6 +103,16 @@ nonisolated struct ClipboardCopy: Sendable {
         let kept = parts.map { representations($0, keeping: [Self.string, Self.rtf, Self.html, Self.url, Self.color]) }
         let kind: ClipboardKind = PickedColor(code: text) != nil ? .color : link ? .link : isRich ? .richText : .text
         return (ClipboardItem(kind: kind, searchText: text, parts: kept), blobs)
+    }
+
+    /// Finder often refers to a file by ID (`file:///.file/id=…`), which `filePathURL` resolves.
+    private static func path(_ address: Data) -> String? {
+        NSURL(dataRepresentation: address, relativeTo: nil).filePathURL?.path
+    }
+
+    private static func isTemporary(_ address: Data) -> Bool {
+        guard let path = path(address) else { return false }
+        return ["/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/"].contains { path.hasPrefix($0) }
     }
 
     static func hash(_ data: Data) -> String {
@@ -153,6 +174,12 @@ extension ClipboardItem {
     @MainActor
     @discardableResult
     func write(to pasteboard: NSPasteboard, store: ClipboardStore, plain: Bool = false) -> Bool {
+        if kind == .files && !plain {
+            let urls = filePaths.filter { FileManager.default.fileExists(atPath: $0) }.map { URL(filePath: $0) as NSURL }
+            guard !urls.isEmpty else { return false }
+            pasteboard.clearContents()
+            return pasteboard.writeObjects(urls)
+        }
         if parts.isEmpty || (plain && kind != .image) {
             pasteboard.clearContents()
             return pasteboard.setString(searchText, forType: .string)

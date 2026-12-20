@@ -40,6 +40,20 @@ struct ClipboardDetail: View {
                     .clipShape(.rect(cornerRadius: 6))
                     .padding(16)
             }
+        case .files:
+            VStack(spacing: 12) {
+                if let path = item.filePaths.first, !item.isMissing {
+                    FileThumbnail(path: path, size: CGSize(width: 450, height: 200))
+                } else {
+                    Image(systemName: "questionmark.folder")
+                        .font(.system(size: 56))
+                        .foregroundStyle(.secondary)
+                }
+                if item.isMissing {
+                    Text("Moved or deleted").foregroundStyle(.secondary)
+                }
+            }
+            .padding(12)
         case .text, .richText, .link:
             ScrollView {
                 Text(String(item.searchText.prefix(5_000)))
@@ -69,6 +83,22 @@ struct ClipboardDetail: View {
                 }
             }
             row("Content type") { Text(item.typeName) }
+            if let path = item.filePaths.first {
+                if item.filePaths.count > 1 {
+                    row("Files") { Text(item.filePaths.count.formatted()) }
+                }
+                row(item.filePaths.count > 1 ? "Names" : "Name") {
+                    Text(item.title)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(item.title)
+                }
+                row("Location") {
+                    Text(((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
             if item.kind == .text || item.kind == .richText {
                 row("Characters") { Text(item.searchText.count.formatted()) }
             }
@@ -78,7 +108,7 @@ struct ClipboardDetail: View {
         }
         .font(.callout)
         .padding(.horizontal, 18)
-        .padding(.vertical, 12)
+        .padding(.vertical, 8)
     }
 
     private func row(_ title: String, @ViewBuilder value: () -> some View) -> some View {
@@ -87,7 +117,7 @@ struct ClipboardDetail: View {
             Spacer()
             value()
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2.5)
         .overlay(alignment: .bottom) { Divider().opacity(0.5) }
     }
 

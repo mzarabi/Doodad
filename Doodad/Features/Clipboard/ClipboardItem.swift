@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated enum ClipboardKind: String, Codable, Sendable {
-    case text, richText, link, image, color
+    case text, richText, link, image, color, files
 }
 
 /// One stored pasteboard type. The data lives in its own file, named after its contents.
@@ -20,7 +20,7 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
     /// Bundle ID of the app it was copied from, as far as that can be told.
     var app: String?
     var kind: ClipboardKind
-    /// The text, the color's code or a description of the image. What search looks through.
+    /// The text, the color's code, a description of the image or the paths of files. What search looks through.
     var searchText: String
     /// One entry per pasteboard item, each with its types.
     /// Empty for items saved before types were kept; those paste as plain text.
@@ -31,11 +31,15 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
     var size: Int { representations.reduce(0) { $0 + $1.size } }
     var blobs: [String] { representations.map(\.blob) + [thumbnail].compactMap(\.self) }
 
+    /// Files are remembered by where they are. Their contents are never stored.
+    var filePaths: [String] { kind == .files ? searchText.components(separatedBy: "\n") : [] }
+
     /// Two items with the same key are the same copy. Text is compared by what it says, so the
     /// same words with different styling don't pile up.
     var key: String {
         switch kind {
         case .text, .richText, .link, .color: "text:" + searchText
+        case .files: "files:" + searchText
         case .image: "image:" + representations.map(\.blob).joined()
         }
     }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The history list on the left, the selected item large on the right, on clear glass.
 struct ClipboardPanelView: View {
-    static let size = NSSize(width: 780, height: 500)
+    static let size = NSSize(width: 750, height: 500)
     private static let cornerRadius: CGFloat = 22
 
     let clipboard: ClipboardController
@@ -31,7 +31,7 @@ struct ClipboardPanelView: View {
             if let selected {
                 HStack(spacing: 0) {
                     list(results)
-                        .frame(width: 290)
+                        .frame(width: 270)
                     Divider()
                     VStack(spacing: 0) {
                         ClipboardDetail(item: selected, store: clipboard.store)

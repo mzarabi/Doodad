@@ -5,19 +5,31 @@ import AppKit
 let output = URL(filePath: "Doodad/Resources/Assets.xcassets/AppIcon.appiconset")
 let menuBarOutput = URL(filePath: "Doodad/Resources/Assets.xcassets/MenuBarIcon.imageset")
 
-/// A four-point sparkle centered on `center`.
-func sparkle(center: CGPoint, radius: CGFloat) -> CGPath {
-    let path = CGMutablePath()
-    let tips = [CGPoint(x: 0, y: -1), CGPoint(x: 1, y: 0), CGPoint(x: 0, y: 1), CGPoint(x: -1, y: 0)]
-    func point(_ unit: CGPoint, _ length: CGFloat) -> CGPoint {
-        CGPoint(x: center.x + unit.x * length, y: center.y + unit.y * length)
-    }
-    path.move(to: point(tips[0], radius))
-    for index in 1...4 {
-        path.addQuadCurve(to: point(tips[index % 4], radius), control: center)
-    }
-    path.closeSubpath()
-    return path
+func rgb(_ hex: Int) -> CGColor {
+    CGColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+}
+
+func fill(_ cg: CGContext, _ path: CGPath, _ color: CGColor) {
+    cg.addPath(path)
+    cg.setFillColor(color)
+    cg.fillPath()
+}
+
+func rounded(_ rect: CGRect, _ radius: CGFloat) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+}
+
+func circle(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> CGPath {
+    CGPath(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2), transform: nil)
+}
+
+/// Draws `body` rotated by `degrees` around a point.
+func turned(_ cg: CGContext, _ x: CGFloat, _ y: CGFloat, _ degrees: CGFloat, _ body: () -> Void) {
+    cg.saveGState()
+    cg.translateBy(x: x, y: y)
+    cg.rotate(by: degrees * .pi / 180)
+    body()
+    cg.restoreGState()
 }
 
 func context(pixels: Int) -> CGContext {
@@ -31,15 +43,31 @@ func png(_ context: CGContext) -> Data {
     NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
 }
 
+/// Five tools opened around one pivot, on a 1024 grid with y pointing down.
+func tools(_ cg: CGContext, colors: [CGColor], hub: CGColor, pin: CGColor?) {
+    for (index, color) in colors.enumerated() {
+        turned(cg, 512, 525, CGFloat(index) * 72) {
+            fill(cg, rounded(CGRect(x: -65, y: -300, width: 130, height: 365), 65), color)
+        }
+    }
+    fill(cg, circle(512, 525, 108), hub)
+    // Without a colour for it, the pin is cut out.
+    cg.saveGState()
+    if pin == nil { cg.setBlendMode(.clear) }
+    fill(cg, circle(512, 525, 38), pin ?? .black)
+    cg.restoreGState()
+}
+
 // A template image: only alpha matters.
 func renderMenuBar(scale: Int) -> Data {
     let cg = context(pixels: 18 * scale)
     cg.translateBy(x: 0, y: CGFloat(18 * scale))
     cg.scaleBy(x: CGFloat(scale), y: -CGFloat(scale))
-    cg.addPath(sparkle(center: CGPoint(x: 8, y: 10), radius: 7.5))
-    cg.addPath(sparkle(center: CGPoint(x: 14, y: 4), radius: 3.5))
-    cg.setFillColor(.black)
-    cg.fillPath()
+    // The tools reach 300 from the pivot; fit that into the 18 points.
+    cg.translateBy(x: 9, y: 9.5)
+    cg.scaleBy(x: 8.5 / 300, y: 8.5 / 300)
+    cg.translateBy(x: -512, y: -525)
+    tools(cg, colors: Array(repeating: .black, count: 5), hub: .black, pin: nil)
     return png(cg)
 }
 
@@ -51,16 +79,13 @@ func render(pixels: Int) -> Data {
 
     // Standard macOS icon grid: an 824/1024 rounded rectangle, centered.
     let rect = CGRect(x: 100, y: 100, width: 824, height: 824)
-    cg.addPath(CGPath(roundedRect: rect, cornerWidth: 185, cornerHeight: 185, transform: nil))
-    cg.setFillColor(CGColor(srgbRed: 0x5B / 255, green: 0x4B / 255, blue: 0xD6 / 255, alpha: 1))
-    cg.fillPath()
+    cg.addPath(rounded(rect, 185))
+    cg.clip()
+    let gradient = CGGradient(colorsSpace: nil, colors: [rgb(0xFFFDF7), rgb(0xEDE6D8)] as CFArray, locations: nil)!
+    cg.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 924), options: [])
 
-    cg.addPath(sparkle(center: CGPoint(x: 470, y: 554), radius: 290))
-    cg.setFillColor(CGColor(gray: 1, alpha: 1))
-    cg.fillPath()
-    cg.addPath(sparkle(center: CGPoint(x: 718, y: 306), radius: 130))
-    cg.setFillColor(CGColor(srgbRed: 1, green: 0xC8 / 255, blue: 0x4A / 255, alpha: 1))
-    cg.fillPath()
+    let colors = [0xFF6B6B, 0xFFC84A, 0x35C9A5, 0x4C8DFF, 0xB07CFF].map(rgb)
+    tools(cg, colors: colors, hub: rgb(0x2B2350), pin: rgb(0xFFFDF7))
     return png(cg)
 }
 

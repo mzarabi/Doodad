@@ -80,7 +80,7 @@ extension SettingsItem {
 
     static let clipboardEnabled = SettingsItem(
         tab: .clipboard, section: "History", title: "Keep clipboard history",
-        subtitle: "Text, images, colors and links you copy.",
+        subtitle: "Text, images, colors, links and files you copy.",
         keywords: "copy paste pictures screenshots formatting")
     static let clipboardRetention = SettingsItem(
         tab: .clipboard, section: "History", title: "Keep history for",

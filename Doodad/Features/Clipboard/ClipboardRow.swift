@@ -16,6 +16,7 @@ struct ClipboardRow: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .contentShape(.rect)
+        .opacity(item.isMissing ? 0.5 : 1)
         .background(selected ? AnyShapeStyle(.primary.opacity(0.12)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 9))
     }
 
@@ -31,6 +32,8 @@ struct ClipboardRow: View {
                 .fill(color.swiftUI)
                 .overlay(Circle().strokeBorder(.primary.opacity(0.2)))
                 .frame(width: 16, height: 16)
+        } else if let path = item.filePaths.first, !item.isMissing {
+            FileThumbnail(path: path, size: CGSize(width: 20, height: 20))
         } else {
             Image(systemName: item.symbol)
                 .foregroundStyle(.secondary)

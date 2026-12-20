@@ -93,7 +93,7 @@ nonisolated enum ClipboardRetention: String, PreferenceOption {
 }
 
 nonisolated enum ClipboardFilter: String, PreferenceOption {
-    case all, text, images, colors, links
+    case all, text, images, colors, links, files
 
     func includes(_ kind: ClipboardKind) -> Bool {
         switch self {
@@ -102,6 +102,7 @@ nonisolated enum ClipboardFilter: String, PreferenceOption {
         case .images: kind == .image
         case .colors: kind == .color
         case .links: kind == .link
+        case .files: kind == .files
         }
     }
 }
