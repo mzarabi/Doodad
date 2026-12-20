@@ -43,19 +43,35 @@ func png(_ context: CGContext) -> Data {
     NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
 }
 
-/// Five tools opened around one pivot, on a 1024 grid with y pointing down.
-func tools(_ cg: CGContext, colors: [CGColor], hub: CGColor, pin: CGColor?) {
-    for (index, color) in colors.enumerated() {
-        turned(cg, 512, 525, CGFloat(index) * 72) {
-            fill(cg, rounded(CGRect(x: -65, y: -300, width: 130, height: 365), 65), color)
+/// Five tools fanned around one pivot, each lying over the one before, on a 1024 grid with y
+/// pointing down. `separate` draws whatever sets a tool apart from the one underneath it.
+func tools(_ cg: CGContext, colors: [CGColor], separate: (CGPath, () -> Void) -> Void) {
+    let blade = rounded(CGRect(x: -90, y: -310, width: 180, height: 340), 90)
+    /// Another tool's outline, `places` round from the one being drawn.
+    func outline(_ places: CGFloat) -> CGPath {
+        var turn = CGAffineTransform(rotationAngle: places * 72 * .pi / 180)
+        return blade.copy(using: &turn)!
+    }
+    func clipOutside(_ path: CGPath) {
+        cg.addRect(CGRect(x: -1024, y: -1024, width: 2048, height: 2048))
+        cg.addPath(path)
+        cg.clip(using: .evenOdd)
+    }
+    func tool(_ index: Int, clip: () -> Void) {
+        turned(cg, 512, 525, CGFloat(index) * 72 - 10) {
+            clip()
+            separate(blade) { fill(cg, blade, colors[index]) }
         }
     }
-    fill(cg, circle(512, 525, 108), hub)
-    // Without a colour for it, the pin is cut out.
-    cg.saveGState()
-    if pin == nil { cg.setBlendMode(.clear) }
-    fill(cg, circle(512, 525, 38), pin ?? .black)
-    cg.restoreGState()
+    for index in 0..<4 { tool(index) {} }
+    // The first tool lies over the last one. So the last one stays off it altogether, and then
+    // only the first one's edge is added where they meet. Redrawing it would leave a seam.
+    tool(4) { clipOutside(outline(1)) }
+    tool(0) {
+        cg.addPath(outline(-1))
+        cg.clip()
+        clipOutside(blade)
+    }
 }
 
 // A template image: only alpha matters.
@@ -63,11 +79,22 @@ func renderMenuBar(scale: Int) -> Data {
     let cg = context(pixels: 18 * scale)
     cg.translateBy(x: 0, y: CGFloat(18 * scale))
     cg.scaleBy(x: CGFloat(scale), y: -CGFloat(scale))
-    // The tools reach 300 from the pivot; fit that into the 18 points.
-    cg.translateBy(x: 9, y: 9.5)
-    cg.scaleBy(x: 8.5 / 300, y: 8.5 / 300)
+    // The tools reach 320 from the pivot; fit that into the 18 points.
+    cg.translateBy(x: 9, y: 9)
+    cg.scaleBy(x: 8.8 / 320, y: 8.8 / 320)
     cg.translateBy(x: -512, y: -525)
-    tools(cg, colors: Array(repeating: .black, count: 5), hub: .black, pin: nil)
+    // In one colour, a cut-out edge tells the tools apart.
+    tools(cg, colors: Array(repeating: .black, count: 5)) { blade, draw in
+        cg.saveGState()
+        cg.setBlendMode(.clear)
+        cg.addPath(blade)
+        cg.setLineWidth(52)
+        cg.strokePath()
+        cg.restoreGState()
+        draw()
+    }
+    cg.setBlendMode(.clear)
+    fill(cg, circle(512, 525, 62), .black)
     return png(cg)
 }
 
@@ -81,11 +108,19 @@ func render(pixels: Int) -> Data {
     let rect = CGRect(x: 100, y: 100, width: 824, height: 824)
     cg.addPath(rounded(rect, 185))
     cg.clip()
-    let gradient = CGGradient(colorsSpace: nil, colors: [rgb(0xFFFDF7), rgb(0xEDE6D8)] as CFArray, locations: nil)!
+    let gradient = CGGradient(colorsSpace: nil, colors: [rgb(0x35363F), rgb(0x15161B)] as CFArray, locations: nil)!
     cg.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 924), options: [])
 
     let colors = [0xFF6B6B, 0xFFC84A, 0x35C9A5, 0x4C8DFF, 0xB07CFF].map(rgb)
-    tools(cg, colors: colors, hub: rgb(0x2B2350), pin: rgb(0xFFFDF7))
+    tools(cg, colors: colors) { _, draw in
+        cg.saveGState()
+        // Shadows are sized in pixels, whatever the transform.
+        cg.setShadow(offset: .zero, blur: 22 * CGFloat(pixels) / 1024, color: CGColor(gray: 0, alpha: 0.6))
+        draw()
+        cg.restoreGState()
+    }
+    fill(cg, circle(512, 525, 80), rgb(0xFFF6E6))
+    fill(cg, circle(512, 525, 30), rgb(0x1B1C22))
     return png(cg)
 }
 
