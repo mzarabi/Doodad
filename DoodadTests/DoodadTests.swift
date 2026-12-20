@@ -124,3 +124,61 @@ struct SettingsTests {
         #expect(second.colorShortcut.displayString == "⌃⌥⌘A")
     }
 }
+
+@MainActor
+struct KeepAwakeTests {
+    @Test func turnsOnAndOff() {
+        let controller = KeepAwakeController(battery: { nil })
+        controller.toggle(.hour)
+        #expect(controller.active == .hour)
+        #expect(controller.endsAt != nil)
+        controller.toggle(.hour)
+        #expect(!controller.isOn)
+        #expect(controller.endsAt == nil)
+    }
+
+    @Test func aTimedRunEndsByItself() async throws {
+        let controller = KeepAwakeController(battery: { nil })
+        controller.start(.hour, length: .milliseconds(20))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!controller.isOn)
+    }
+
+    @Test func aNewChoiceReplacesTheOldTimer() async throws {
+        let controller = KeepAwakeController(battery: { nil })
+        controller.start(.hour, length: .milliseconds(20))
+        controller.start(.indefinitely)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(controller.active == .indefinitely)
+        controller.stop()
+    }
+
+    @Test func aLowBatteryTurnsItOff() {
+        var battery = BatteryState(percent: 50, isPluggedIn: false)
+        let controller = KeepAwakeController(battery: { battery })
+        controller.start(.indefinitely)
+        battery.percent = 20
+        controller.checkBattery()
+        #expect(!controller.isOn)
+        #expect(controller.message != nil)
+        controller.start(.indefinitely)
+        #expect(!controller.isOn)
+        battery.isPluggedIn = true
+        controller.start(.indefinitely)
+        #expect(controller.isOn)
+        controller.stop()
+    }
+
+    @Test func settingsPersist() throws {
+        let suite = "KeepAwakeTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = Preferences(defaults: defaults)
+        #expect(preferences.keepsScreenOn)
+        preferences.keepsScreenOn = false
+        preferences.keepAwakeDuration = .twoHours
+        let reloaded = Preferences(defaults: defaults)
+        #expect(!reloaded.keepsScreenOn)
+        #expect(reloaded.keepAwakeDuration == .twoHours)
+    }
+}

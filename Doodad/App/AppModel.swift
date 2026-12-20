@@ -8,9 +8,11 @@ final class AppModel {
     let hyperKey: HyperKeyController
     let colorPicker: ColorPickerController
     let clipboard: ClipboardController
+    let keepAwake = KeepAwakeController()
 
     @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
     @ObservationIgnored private let clipboardHotkey = GlobalHotkey(id: 2)
+    @ObservationIgnored private let keepAwakeHotkey = GlobalHotkey(id: 3)
 
     @ObservationIgnored private lazy var settingsWindow: SettingsWindowController = {
         let controller = SettingsWindowController(model: self)
@@ -37,16 +39,25 @@ final class AppModel {
     func start() {
         colorHotkey.onPress = { [weak self] in self?.colorPicker.pick() }
         clipboardHotkey.onPress = { [weak self] in self?.clipboard.togglePanel() }
+        keepAwakeHotkey.onPress = { [weak self] in self?.toggleKeepAwake() }
         access.start()
+        keepAwake.watchPower()
         observe { [weak self] in self?.applyHyperKey() }
         observe { [weak self] in self?.applyClipboard() }
         observe { [weak self] in self?.applyRetention() }
         observe { [weak self] in self?.applyHotkeys() }
         observe { [weak self] in self?.applyDockVisibility() }
+        observe { [weak self] in self?.applyKeepAwake() }
+        if preferences.keepAwakeAtLaunch { keepAwake.start(preferences.keepAwakeDuration) }
     }
 
     func stop() {
         hyperKey.stop()
+        keepAwake.stop()
+    }
+
+    func toggleKeepAwake() {
+        keepAwake.toggle(preferences.keepAwakeDuration)
     }
 
     func showSettings(tab: SettingsTab? = nil) {
@@ -81,9 +92,15 @@ final class AppModel {
         clipboard.setRetention(preferences.clipboardRetention)
     }
 
+    private func applyKeepAwake() {
+        keepAwake.keepsScreenOn = preferences.keepsScreenOn
+        keepAwake.stopsOnLowBattery = preferences.stopsOnLowBattery
+    }
+
     private func applyHotkeys() {
         let recording = preferences.isRecordingShortcut
         colorHotkey.register(recording ? nil : preferences.colorShortcut)
+        keepAwakeHotkey.register(recording ? nil : preferences.keepAwakeShortcut)
         clipboardHotkey.register(recording || !preferences.clipboardEnabled ? nil : preferences.clipboardShortcut)
     }
 

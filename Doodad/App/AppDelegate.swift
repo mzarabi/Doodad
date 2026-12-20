@@ -40,11 +40,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
         }
+        let awake = menu.addItem(withTitle: "Keep Awake", action: #selector(toggleKeepAwake), keyEquivalent: "")
+        awake.target = self
+        awake.state = model.keepAwake.isOn ? .on : .off
         return menu
     }
 
     @objc private func pickColor() { model.colorPicker.pick() }
     @objc private func showClipboard() { model.clipboard.showPanel() }
+    @objc private func toggleKeepAwake() { model.toggleKeepAwake() }
 }
 
 extension ProcessInfo {

@@ -74,8 +74,10 @@ func tools(_ cg: CGContext, colors: [CGColor], separate: (CGPath, () -> Void) ->
     }
 }
 
-// A template image: only alpha matters.
-func renderMenuBar(scale: Int) -> Data {
+let colors = [0xFF6B6B, 0xFFC84A, 0x35C9A5, 0x4C8DFF, 0xB07CFF].map(rgb)
+
+// Without colours it's a template image, where only alpha matters.
+func renderMenuBar(scale: Int, colors: [CGColor] = Array(repeating: .black, count: 5)) -> Data {
     let cg = context(pixels: 18 * scale)
     cg.translateBy(x: 0, y: CGFloat(18 * scale))
     cg.scaleBy(x: CGFloat(scale), y: -CGFloat(scale))
@@ -84,7 +86,7 @@ func renderMenuBar(scale: Int) -> Data {
     cg.scaleBy(x: 8.8 / 320, y: 8.8 / 320)
     cg.translateBy(x: -512, y: -525)
     // In one colour, a cut-out edge tells the tools apart.
-    tools(cg, colors: Array(repeating: .black, count: 5)) { blade, draw in
+    tools(cg, colors: colors) { blade, draw in
         cg.saveGState()
         cg.setBlendMode(.clear)
         cg.addPath(blade)
@@ -111,7 +113,6 @@ func render(pixels: Int) -> Data {
     let gradient = CGGradient(colorsSpace: nil, colors: [rgb(0x35363F), rgb(0x15161B)] as CFArray, locations: nil)!
     cg.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 924), options: [])
 
-    let colors = [0xFF6B6B, 0xFFC84A, 0x35C9A5, 0x4C8DFF, 0xB07CFF].map(rgb)
     tools(cg, colors: colors) { _, draw in
         cg.saveGState()
         // Shadows are sized in pixels, whatever the transform.
@@ -152,6 +153,17 @@ for scale in [1, 2] {
     menuBarImages.append(["idiom": "mac", "scale": "\(scale)x", "filename": name])
 }
 try write(menuBarImages, to: menuBarOutput, properties: ["template-rendering-intent": "template"])
+// Shown while Keep Awake is on: the same mark, in colour.
+let awakeOutput = URL(filePath: "Doodad/Resources/Assets.xcassets/MenuBarIconAwake.imageset")
+try FileManager.default.createDirectory(at: awakeOutput, withIntermediateDirectories: true)
+var awakeImages: [[String: String]] = []
+for scale in [1, 2] {
+    let name = "awake@\(scale)x.png"
+    try renderMenuBar(scale: scale, colors: colors).write(to: awakeOutput.appending(path: name))
+    awakeImages.append(["idiom": "mac", "scale": "\(scale)x", "filename": name])
+}
+try write(awakeImages, to: awakeOutput, properties: ["template-rendering-intent": "original"])
+
 // The README's copy. GitHub caches images by name, so change the number along with the artwork.
 try FileManager.default.createDirectory(at: URL(filePath: "docs"), withIntermediateDirectories: true)
 try render(pixels: 256).write(to: URL(filePath: "docs/icon-2.png"))

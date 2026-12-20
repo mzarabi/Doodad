@@ -15,7 +15,7 @@ struct ColorPickerSettingsView: View {
                         preferences: preferences,
                         shortcut: $preferences.colorShortcut,
                         defaultValue: Preferences.defaultColorShortcut,
-                        other: preferences.clipboardShortcut)
+                        others: [preferences.clipboardShortcut, preferences.keepAwakeShortcut])
                 }
                 SettingsRow(.colorFormat) {
                     Picker("", selection: $preferences.colorFormat) {

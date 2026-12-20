@@ -7,8 +7,8 @@ struct ShortcutRecorder: View {
     let preferences: Preferences
     @Binding var shortcut: Shortcut
     let defaultValue: Shortcut
-    /// The other shortcut, which this one must not duplicate.
-    let other: Shortcut
+    /// The other shortcuts, which this one must not duplicate.
+    let others: [Shortcut]
 
     @State private var recording = false
     @State private var message: String?
@@ -76,8 +76,8 @@ struct ShortcutRecorder: View {
             message = "Hold ⌘, ⌥ or ⌃ too"
             return
         }
-        guard candidate.keyCode != other.keyCode || candidate.modifiers != other.modifiers else {
-            message = "Already used by the other shortcut"
+        guard !others.contains(where: { $0.keyCode == candidate.keyCode && $0.modifiers == candidate.modifiers }) else {
+            message = "Already used by another shortcut"
             return
         }
         shortcut = candidate

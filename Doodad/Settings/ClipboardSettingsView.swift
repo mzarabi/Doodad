@@ -22,7 +22,7 @@ struct ClipboardSettingsView: View {
                         preferences: preferences,
                         shortcut: $preferences.clipboardShortcut,
                         defaultValue: Preferences.defaultClipboardShortcut,
-                        other: preferences.colorShortcut)
+                        others: [preferences.colorShortcut, preferences.keepAwakeShortcut])
                 }
                 SettingsRow(.clipboardClear) {
                     Button("Clear") { clipboard.clear() }

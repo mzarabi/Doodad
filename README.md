@@ -41,6 +41,10 @@ For files, Doodad remembers where they are rather than making a copy, so one you
 
 Keep your history for a day, a week, a month, longer or forever. It starts at one week.
 
+### ☕ Keep awake
+
+Stop your Mac from dozing off during a download, a long task or a presentation. Pick a time from the menu bar, or press **⌃⌥⌘K**. The menu bar icon lights up in colour while it's on. It turns itself off if the battery runs low, and closing the lid still puts your Mac to sleep.
+
 ## Your stuff stays yours
 
 - **It never leaves your Mac.** Doodad doesn't connect to the internet.

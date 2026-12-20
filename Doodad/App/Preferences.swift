@@ -26,6 +26,15 @@ final class Preferences {
     }
     var clipboardShortcut: Shortcut { didSet { store(clipboardShortcut, forKey: Keys.clipboardShortcut) } }
 
+    var keepAwakeDuration: KeepAwakeDuration {
+        didSet { defaults.set(keepAwakeDuration.rawValue, forKey: Keys.keepAwakeDuration) }
+    }
+    var keepAwakeShortcut: Shortcut { didSet { store(keepAwakeShortcut, forKey: Keys.keepAwakeShortcut) } }
+    var keepsScreenOn: Bool { didSet { defaults.set(keepsScreenOn, forKey: Keys.keepsScreenOn) } }
+    var keepAwakeAtLaunch: Bool { didSet { defaults.set(keepAwakeAtLaunch, forKey: Keys.keepAwakeAtLaunch) } }
+    var stopsOnLowBattery: Bool { didSet { defaults.set(stopsOnLowBattery, forKey: Keys.stopsOnLowBattery) } }
+    var colorsMenuBarIcon: Bool { didSet { defaults.set(colorsMenuBarIcon, forKey: Keys.colorsMenuBarIcon) } }
+
     /// Global hotkeys are released while a new one is being recorded. Not saved.
     var isRecordingShortcut = false
 
@@ -41,6 +50,8 @@ final class Preferences {
 
     static let defaultColorShortcut = Shortcut.controlOptionCommand(keyCode: 8, label: "C")
     static let defaultClipboardShortcut = Shortcut.controlOptionCommand(keyCode: 9, label: "V")
+
+    static let defaultKeepAwakeShortcut = Shortcut.controlOptionCommand(keyCode: 40, label: "K")
 
     private static func option<T: RawRepresentable<String>>(_ defaults: UserDefaults, _ key: String, default value: T) -> T {
         defaults.string(forKey: key).flatMap(T.init(rawValue:)) ?? value
@@ -69,6 +80,12 @@ final class Preferences {
         disabledApps = defaults.stringArray(forKey: Keys.disabledApps) ?? Self.defaultDisabledApps
         clipboardRetention = Self.option(defaults, Keys.clipboardRetention, default: .week)
         clipboardShortcut = Self.decoded(defaults, Keys.clipboardShortcut) ?? Self.defaultClipboardShortcut
+        keepAwakeDuration = Self.option(defaults, Keys.keepAwakeDuration, default: .indefinitely)
+        keepAwakeShortcut = Self.decoded(defaults, Keys.keepAwakeShortcut) ?? Self.defaultKeepAwakeShortcut
+        keepsScreenOn = defaults.object(forKey: Keys.keepsScreenOn) as? Bool ?? true
+        keepAwakeAtLaunch = defaults.bool(forKey: Keys.keepAwakeAtLaunch)
+        stopsOnLowBattery = defaults.object(forKey: Keys.stopsOnLowBattery) as? Bool ?? true
+        colorsMenuBarIcon = defaults.object(forKey: Keys.colorsMenuBarIcon) as? Bool ?? true
     }
 
     private enum Keys {
@@ -84,5 +101,11 @@ final class Preferences {
         static let disabledApps = "disabledApps"
         static let clipboardRetention = "clipboardRetention"
         static let clipboardShortcut = "clipboardShortcut"
+        static let keepAwakeDuration = "keepAwakeDuration"
+        static let keepAwakeShortcut = "keepAwakeShortcut"
+        static let keepsScreenOn = "keepsScreenOn"
+        static let keepAwakeAtLaunch = "keepAwakeAtLaunch"
+        static let stopsOnLowBattery = "stopsOnLowBattery"
+        static let colorsMenuBarIcon = "colorsMenuBarIcon"
     }
 }

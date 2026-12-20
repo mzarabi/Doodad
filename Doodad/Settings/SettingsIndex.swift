@@ -95,10 +95,32 @@ extension SettingsItem {
         tab: .clipboard, section: "History", title: "Clear history",
         subtitle: "Encrypted and stored on this Mac only, up to 500 MB.", keywords: "delete forget erase storage encryption private")
 
+    static let keepAwake = SettingsItem(
+        tab: .keepAwake, section: "Keep awake", title: "Keep Mac awake",
+        keywords: "sleep caffeine insomnia on off")
+    static let keepAwakeDuration = SettingsItem(
+        tab: .keepAwake, section: "Keep awake", title: "Turn on for",
+        subtitle: "Used by the switch, the shortcut and the Dock menu.", keywords: "duration timer hours minutes")
+    static let keepAwakeShortcut = SettingsItem(
+        tab: .keepAwake, section: "Keep awake", title: "Shortcut", keywords: "hotkey keyboard toggle")
+    static let keepsScreenOn = SettingsItem(
+        tab: .keepAwake, section: "Behavior", title: "Keep the screen on too",
+        subtitle: "Otherwise the display may sleep while the Mac keeps working.", keywords: "display monitor")
+    static let keepAwakeAtLaunch = SettingsItem(
+        tab: .keepAwake, section: "Behavior", title: "Turn on when Doodad opens", keywords: "startup launch automatic")
+    static let stopsOnLowBattery = SettingsItem(
+        tab: .keepAwake, section: "Behavior", title: "Turn off on low battery",
+        subtitle: "At 20% or less, when not plugged in.", keywords: "power charger")
+    static let colorsMenuBarIcon = SettingsItem(
+        tab: .keepAwake, section: "Behavior", title: "Colour the menu bar icon",
+        subtitle: "Lights it up while the Mac is being kept awake.", keywords: "color indicator")
+
     static let all: [SettingsItem] = [
         permission, launchAtLogin, appVisibility,
         hyperEnabled, hyperSource, hyperModifiers, hyperTap,
         colorPick, colorShortcut, colorFormat, recentColors,
         clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps,
+        keepAwake, keepAwakeDuration, keepAwakeShortcut,
+        keepsScreenOn, keepAwakeAtLaunch, stopsOnLowBattery, colorsMenuBarIcon,
     ]
 }
