@@ -2,6 +2,6 @@
 *.xcodeproj
 xcuserdata/
 DerivedData/
-build/
+build.noindex/
 .build/
 Local.mk

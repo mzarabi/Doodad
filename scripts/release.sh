@@ -31,7 +31,7 @@ fi
 
 make test
 
-OUT=build/release
+OUT=build.noindex/release
 rm -rf "$OUT"
 mkdir -p "$OUT"
 xcodebuild -scheme "$APP" -configuration Release -destination 'generic/platform=macOS' \
