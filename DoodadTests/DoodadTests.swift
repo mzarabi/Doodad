@@ -189,3 +189,30 @@ struct KeepAwakeTests {
         #expect(reloaded.keepAwakeDuration == .twoHours)
     }
 }
+
+struct CleaningFilterTests {
+    private func swallows(_ type: CGEventType, locksPointer: Bool = false) -> Bool {
+        CleaningFilter.swallows(type: type.rawValue, subtype: nil, locksPointer: locksPointer)
+    }
+
+    @Test func locksKeysButLetsReleasesThrough() {
+        #expect(swallows(.keyDown))
+        #expect(swallows(.flagsChanged))
+        #expect(!swallows(.keyUp))
+        #expect(!swallows(.keyUp, locksPointer: true))
+    }
+
+    @Test func pointerStaysLiveUnlessAskedFor() {
+        for type in [CGEventType.mouseMoved, .leftMouseDown, .scrollWheel] {
+            #expect(!swallows(type))
+            #expect(swallows(type, locksPointer: true))
+        }
+    }
+
+    @Test func onlyMediaKeysAmongSystemEvents() {
+        let system = CleaningFilter.systemDefined
+        #expect(CleaningFilter.swallows(type: system, subtype: CleaningFilter.auxiliaryKeys, locksPointer: false))
+        #expect(!CleaningFilter.swallows(type: system, subtype: 1, locksPointer: false))
+        #expect(!CleaningFilter.swallows(type: system, subtype: nil, locksPointer: false))
+    }
+}

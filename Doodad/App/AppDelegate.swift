@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (title, action) in [
             ("Pick Color", #selector(pickColor)),
             ("Clipboard History", #selector(showClipboard)),
+            ("Clean Keyboard", #selector(cleanKeyboard)),
         ] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
         }
@@ -48,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func pickColor() { model.colorPicker.pick() }
     @objc private func showClipboard() { model.clipboard.showPanel() }
+    @objc private func cleanKeyboard() { model.cleaning.start() }
     @objc private func toggleKeepAwake() { model.toggleKeepAwake() }
 }
 

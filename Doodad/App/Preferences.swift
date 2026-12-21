@@ -35,6 +35,12 @@ final class Preferences {
     var stopsOnLowBattery: Bool { didSet { defaults.set(stopsOnLowBattery, forKey: Keys.stopsOnLowBattery) } }
     var colorsMenuBarIcon: Bool { didSet { defaults.set(colorsMenuBarIcon, forKey: Keys.colorsMenuBarIcon) } }
 
+    var cleaningDuration: CleaningDuration {
+        didSet { defaults.set(cleaningDuration.rawValue, forKey: Keys.cleaningDuration) }
+    }
+    var cleaningShortcut: Shortcut { didSet { store(cleaningShortcut, forKey: Keys.cleaningShortcut) } }
+    var cleaningLocksPointer: Bool { didSet { defaults.set(cleaningLocksPointer, forKey: Keys.cleaningLocksPointer) } }
+
     var windowsEnabled: Bool { didSet { defaults.set(windowsEnabled, forKey: Keys.windowsEnabled) } }
     var windowsCycleSizes: Bool { didSet { defaults.set(windowsCycleSizes, forKey: Keys.windowsCycleSizes) } }
     private var windowShortcuts: [String: Shortcut] { didSet { store(windowShortcuts, forKey: Keys.windowShortcuts) } }
@@ -46,7 +52,7 @@ final class Preferences {
 
     /// Every feature's shortcut, so that no two can be the same.
     var allShortcuts: [Shortcut] {
-        [colorShortcut, clipboardShortcut, keepAwakeShortcut] + WindowAction.allCases.map { self[windowShortcut: $0] }
+        [colorShortcut, clipboardShortcut, keepAwakeShortcut, cleaningShortcut] + WindowAction.allCases.map { self[windowShortcut: $0] }
     }
 
     /// Whether giving a feature `candidate` in place of `current` would clash with another one.
@@ -75,6 +81,8 @@ final class Preferences {
     static let defaultClipboardShortcut = Shortcut.controlOptionCommand(keyCode: 9, label: "V")
 
     static let defaultKeepAwakeShortcut = Shortcut.controlOptionCommand(keyCode: 40, label: "K")
+
+    static let defaultCleaningShortcut = Shortcut.controlOptionCommand(keyCode: 37, label: "L")
 
     private static func option<T: RawRepresentable<String>>(_ defaults: UserDefaults, _ key: String, default value: T) -> T {
         defaults.string(forKey: key).flatMap(T.init(rawValue:)) ?? value
@@ -109,6 +117,9 @@ final class Preferences {
         keepAwakeAtLaunch = defaults.bool(forKey: Keys.keepAwakeAtLaunch)
         stopsOnLowBattery = defaults.object(forKey: Keys.stopsOnLowBattery) as? Bool ?? true
         colorsMenuBarIcon = defaults.object(forKey: Keys.colorsMenuBarIcon) as? Bool ?? true
+        cleaningDuration = Self.option(defaults, Keys.cleaningDuration, default: .minute)
+        cleaningShortcut = Self.decoded(defaults, Keys.cleaningShortcut) ?? Self.defaultCleaningShortcut
+        cleaningLocksPointer = defaults.bool(forKey: Keys.cleaningLocksPointer)
         windowsEnabled = defaults.bool(forKey: Keys.windowsEnabled)
         windowsCycleSizes = defaults.bool(forKey: Keys.windowsCycleSizes)
         windowShortcuts = Self.decoded(defaults, Keys.windowShortcuts) ?? [:]
@@ -133,6 +144,9 @@ final class Preferences {
         static let keepAwakeAtLaunch = "keepAwakeAtLaunch"
         static let stopsOnLowBattery = "stopsOnLowBattery"
         static let colorsMenuBarIcon = "colorsMenuBarIcon"
+        static let cleaningDuration = "cleaningDuration"
+        static let cleaningShortcut = "cleaningShortcut"
+        static let cleaningLocksPointer = "cleaningLocksPointer"
         static let windowsEnabled = "windowsEnabled"
         static let windowShortcuts = "windowShortcuts"
         static let windowsCycleSizes = "windowsCycleSizes"

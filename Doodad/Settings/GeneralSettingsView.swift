@@ -56,7 +56,7 @@ struct AccessibilityRow: View {
         SettingsRow(
             .permission,
             subtitle: access.isTrusted
-                ? nil : "Needed for the hyper key and window management. Still stuck? Reopen Doodad."
+                ? nil : "Needed for the hyper key, window management and cleaning mode. Still stuck? Reopen Doodad."
         ) {
             if access.isTrusted {
                 Label("Granted", systemImage: "checkmark.circle.fill").foregroundStyle(.green)

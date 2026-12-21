@@ -49,7 +49,7 @@ extension SettingsTab {
 extension SettingsItem {
     static let permission = SettingsItem(
         tab: .general, section: "Permission", title: "Accessibility",
-        keywords: "permission access granted grant hyper key window management")
+        keywords: "permission access granted grant hyper key window management cleaning")
     static let launchAtLogin = SettingsItem(
         tab: .general, section: "Startup", title: "Launch at login", keywords: "startup")
     static let appVisibility = SettingsItem(
@@ -123,6 +123,18 @@ extension SettingsItem {
         tab: .windows, section: "Window management", title: "Cycle sizes",
         subtitle: "Press a half or quarter again for two thirds, then one third.", keywords: "repeat thirds width")
 
+    static let cleaningStart = SettingsItem(
+        tab: .cleaning, section: "Cleaning mode", title: "Clean the keyboard",
+        subtitle: "Locks the keys so you can wipe them.", keywords: "lock wipe disable")
+    static let cleaningDuration = SettingsItem(
+        tab: .cleaning, section: "Cleaning mode", title: "Unlock after",
+        keywords: "duration timer seconds minutes countdown")
+    static let cleaningShortcut = SettingsItem(
+        tab: .cleaning, section: "Cleaning mode", title: "Shortcut", keywords: "hotkey keyboard")
+    static let cleaningLocksPointer = SettingsItem(
+        tab: .cleaning, section: "Cleaning mode", title: "Lock the trackpad and mouse too",
+        subtitle: "Ignores clicks and scrolling. Only the countdown unlocks them.", keywords: "pointer cursor click")
+
     static func windowShortcut(_ action: WindowAction) -> SettingsItem {
         SettingsItem(
             tab: .windows, section: "Shortcuts", title: action.title,
@@ -137,5 +149,6 @@ extension SettingsItem {
         keepAwake, keepAwakeDuration, keepAwakeShortcut,
         keepsScreenOn, keepAwakeAtLaunch, stopsOnLowBattery, colorsMenuBarIcon,
         windowsEnabled, windowsCycleSizes,
+        cleaningStart, cleaningDuration, cleaningShortcut, cleaningLocksPointer,
     ] + WindowAction.allCases.map { windowShortcut($0) }
 }

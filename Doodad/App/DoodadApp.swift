@@ -42,6 +42,7 @@ private struct MenuContent: View {
         Button("Clipboard History") { model.clipboard.showPanel() }
             .disabled(!model.preferences.clipboardEnabled)
         KeepAwakeMenu(keepAwake: model.keepAwake)
+        Button("Clean Keyboard") { model.cleaning.start() }
         Button("Settings…") { model.showSettings() }
             .keyboardShortcut(",")
 

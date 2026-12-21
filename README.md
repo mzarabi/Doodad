@@ -63,6 +63,12 @@ Turn on **Cycle sizes** and pressing a half or quarter again gives you two third
 
 You can change or remove any of these in Settings. If one does nothing, another app may already be using it.
 
+### 🧽 Keyboard cleaning mode
+
+Wipe your keyboard without typing nonsense. Choose **Clean Keyboard** from the menu bar, or press **⌃⌥⌘L**. The keys lock, the screen dims and a countdown starts. Click **Done** when you're finished, or wait and it unlocks by itself.
+
+You can have it ignore clicks and scrolling too, in which case only the countdown unlocks it. The power button and some system gestures still work.
+
 ## Your stuff stays yours
 
 - **It never leaves your Mac.** Doodad doesn't connect to the internet.
@@ -83,7 +89,7 @@ Doodad is signed with a self-signed certificate and is **not notarized by Apple*
 
 Doodad appears in your menu bar. Open **Settings** to switch on what you want.
 
-The hyper key and window management need **Accessibility** permission, and Doodad will ask for it. If your copies aren't showing up in the history, allow Doodad under **System Settings › Privacy & Security › Paste from Other Apps**.
+The hyper key, window management and cleaning mode need **Accessibility** permission, and Doodad will ask for it. If your copies aren't showing up in the history, allow Doodad under **System Settings › Privacy & Security › Paste from Other Apps**.
 
 ## Help, my key is stuck
 

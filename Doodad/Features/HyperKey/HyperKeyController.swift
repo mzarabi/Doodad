@@ -1,6 +1,4 @@
 import AppKit
-import IOKit
-import IOKit.hidsystem
 
 /// Keeps the key mapping and the event tap in step with the settings.
 final class HyperKeyController {
@@ -21,7 +19,7 @@ final class HyperKeyController {
             return
         }
         // Once remapped, Caps Lock can no longer be switched off from the keyboard.
-        if configuration.source == .capsLock { turnOffCapsLock() }
+        if configuration.source == .capsLock { CapsLock.isOn = false }
         remapper.apply(configuration.source)
     }
 
@@ -50,15 +48,5 @@ final class HyperKeyController {
             guard let self, let source = self.configuration?.source, self.tap.isRunning else { return }
             self.remapper.apply(source)
         }
-    }
-
-    private func turnOffCapsLock() {
-        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(kIOHIDSystemClass))
-        guard service != 0 else { return }
-        defer { IOObjectRelease(service) }
-        var connection: io_connect_t = 0
-        guard IOServiceOpen(service, mach_task_self_, UInt32(kIOHIDParamConnectType), &connection) == KERN_SUCCESS else { return }
-        defer { IOServiceClose(connection) }
-        IOHIDSetModifierLockState(connection, Int32(kIOHIDCapsLockState), false)
     }
 }
