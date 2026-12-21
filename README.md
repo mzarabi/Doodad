@@ -72,13 +72,14 @@ You can change or remove any of these in Settings. If one does nothing, another 
 
 ## Getting started
 
-For now, you build Doodad yourself. You'll need Xcode 26, then run:
-
 ```sh
-brew install xcodegen
-git clone https://github.com/mzarabi/Doodad.git && cd Doodad
-make install
+brew install --cask mzarabi/tap/doodad
+open -a Doodad
 ```
+
+Needs macOS 26+ and [Homebrew](https://brew.sh). Update with `brew upgrade --cask`. If you built Doodad from source before, delete `/Applications/Doodad.app` first.
+
+Doodad is signed with a self-signed certificate and is **not notarized by Apple**, so Apple has not checked it for malware. Installing clears the macOS quarantine flag so it can open. Install it only if you trust the source.
 
 Doodad appears in your menu bar. Open **Settings** to switch on what you want.
 
@@ -97,6 +98,8 @@ hidutil property --set '{"UserKeyMapping":[]}'
 ## For tinkerers
 
 ```sh
+make install # build from source into /Applications (needs Xcode 26 and XcodeGen)
+make release # publish a GitHub release and update the Homebrew cask
 make run     # build and open
 make test    # run the tests
 make lint    # check code style (brew install swiftlint)
