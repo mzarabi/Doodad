@@ -18,7 +18,7 @@ log=$$(mktemp); $(XCB) $(1) >$$log 2>&1; status=$$?; \
 grep -E "$(2)" $$log | grep -v -e SourcePackages -e iOSSimulator; rm -f $$log; exit $$status
 endef
 
-.PHONY: generate build test lint run install clean
+.PHONY: generate build test lint run install clean release
 
 generate:
 	@xcodegen generate -q
@@ -46,6 +46,10 @@ install: generate
 	@ditto build/Build/Products/Release/Doodad.app /Applications/Doodad.app
 	@echo "Installed to /Applications/Doodad.app"
 	@open /Applications/Doodad.app
+
+# Publish a GitHub release and update the Homebrew cask. DRY_RUN=1 only builds the zip.
+release: generate
+	@SIGN_IDENTITY="$(SIGN_IDENTITY)" scripts/release.sh Doodad "arm64 x86_64"
 
 clean:
 	rm -rf build Doodad.xcodeproj
