@@ -10,14 +10,33 @@ nonisolated enum WindowGeometry {
         let frame: CGRect
     }
 
-    /// The share of the screen that a half or quarter takes on each press when cycling.
-    private static let shares: [(of: CGFloat, in: CGFloat)] = [(1, 2), (2, 3), (1, 3)]
+    /// Whether this is the same action again on a window that hasn't moved since. Going by where the
+    /// window ended up copes with apps that don't take the exact size.
+    static func isRepeat(_ action: WindowAction, window: CGRect, of last: Placement?) -> Bool {
+        last.map { $0.action == action && $0.frame == window } ?? false
+    }
 
-    /// The next size if the same action is repeated and the window hasn't moved since, otherwise
-    /// the first. Going by where the window ended up copes with apps that don't take the exact size.
-    static func step(for action: WindowAction, window: CGRect, after last: Placement?) -> Int {
-        guard let last, last.action == action, last.frame == window else { return 0 }
-        return (last.step + 1) % shares.count
+    /// The next size if the action is repeated, otherwise the first.
+    static func step(for action: WindowAction, window: CGRect, after last: Placement?, repeats: RepeatAction) -> Int {
+        guard let last, isRepeat(action, window: window, of: last) else { return 0 }
+        return (last.step + 1) % repeats.shares.count
+    }
+
+    /// Where a left or right half goes when pressed again with `.nextDisplay`: the near side of the
+    /// screen in that direction, which is the other half.
+    static func hop(_ action: WindowAction, window: CGRect, screens: [CGRect]) -> (action: WindowAction, target: CGRect)? {
+        guard screens.count > 1, action == .leftHalf || action == .rightHalf else { return nil }
+        let ordered = leftToRight(screens)
+        let position = ordered.firstIndex(of: screens[screenIndex(of: window, in: screens)]) ?? 0
+        let step = action == .rightHalf ? 1 : ordered.count - 1
+        let opposite: WindowAction = action == .rightHalf ? .leftHalf : .rightHalf
+        let screen = ordered[(position + step) % ordered.count]
+        return target(opposite, window: window, screens: [screen]).map { (opposite, $0) }
+    }
+
+    /// Left to right, then top to bottom, whatever order macOS lists them in.
+    private static func leftToRight(_ screens: [CGRect]) -> [CGRect] {
+        screens.sorted { ($0.minX, $0.minY) < ($1.minX, $1.minY) }
     }
 
     /// Converts an AppKit rectangle, measured from the bottom-left of the primary screen.
@@ -36,13 +55,15 @@ nonisolated enum WindowGeometry {
     }
 
     /// The window's new frame, or `nil` if there's nothing to do. `screens` are visible frames.
-    static func target(_ action: WindowAction, window: CGRect, screens: [CGRect], step: Int = 0) -> CGRect? {
+    static func target(
+        _ action: WindowAction, window: CGRect, screens: [CGRect], step: Int = 0, repeats: RepeatAction = .nothing
+    ) -> CGRect? {
         guard !screens.isEmpty else { return nil }
         let index = screenIndex(of: window, in: screens)
         let screen = screens[index]
         // Cycling changes the width, except for the top and bottom halves. The far side is measured
         // as what's left over, so that opposite sides meet exactly.
-        let share = shares[step % shares.count]
+        let share = repeats.shares[step % repeats.shares.count]
         func near(_ length: CGFloat) -> CGFloat { (length * share.of / share.in).rounded(.down) }
         func far(_ length: CGFloat) -> CGFloat { length - (length * (share.in - share.of) / share.in).rounded(.down) }
         let isTopOrBottom = action == .topHalf || action == .bottomHalf
@@ -80,8 +101,7 @@ nonisolated enum WindowGeometry {
             return centered(size, in: screen)
         case .previousDisplay, .nextDisplay:
             guard screens.count > 1 else { return nil }
-            // Left to right, then top to bottom, whatever order macOS lists them in.
-            let ordered = screens.sorted { ($0.minX, $0.minY) < ($1.minX, $1.minY) }
+            let ordered = leftToRight(screens)
             let step = action == .nextDisplay ? 1 : ordered.count - 1
             let position = ordered.firstIndex(of: screen) ?? 0
             return moved(window, from: screen, to: ordered[(position + step) % ordered.count])

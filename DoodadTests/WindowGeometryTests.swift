@@ -35,14 +35,15 @@ struct WindowGeometryTests {
         (.bottomRight, 1, CGRect(x: 333, y: 412, width: 668, height: 388)),
     ])
     func cycledSizes(action: WindowAction, step: Int, expected: CGRect) {
-        #expect(WindowGeometry.target(action, window: window, screens: [screen], step: step) == expected)
+        #expect(WindowGeometry.target(action, window: window, screens: [screen], step: step, repeats: .cycleThirds) == expected)
     }
 
     @Test func cyclingAdvancesOnlyWhileTheSameKeyIsRepeated() {
         func step(_ action: WindowAction, _ frame: CGRect, after step: Int) -> Int {
-            WindowGeometry.step(for: action, window: frame, after: .init(action: .leftHalf, step: step, frame: window))
+            WindowGeometry.step(
+                for: action, window: frame, after: .init(action: .leftHalf, step: step, frame: window), repeats: .cycleThirds)
         }
-        #expect(WindowGeometry.step(for: .leftHalf, window: window, after: nil) == 0)
+        #expect(WindowGeometry.step(for: .leftHalf, window: window, after: nil, repeats: .cycleThirds) == 0)
         #expect(step(.leftHalf, window, after: 0) == 1)
         #expect(step(.leftHalf, window, after: 2) == 0)
         #expect(step(.rightHalf, window, after: 0) == 0)
@@ -79,6 +80,33 @@ struct WindowGeometryTests {
         let screens = [screen, CGRect(x: 1001, y: 0, width: 1000, height: 800)]
         #expect(WindowGeometry.screenIndex(of: CGRect(x: 900, y: 100, width: 400, height: 300), in: screens) == 1)
         #expect(WindowGeometry.screenIndex(of: CGRect(x: 9000, y: 9000, width: 10, height: 10), in: screens) == 0)
+    }
+
+    @Test func theSmallerCycleEndsAtAQuarter() {
+        let width = { (step: Int) in
+            WindowGeometry.target(.leftHalf, window: window, screens: [screen], step: step, repeats: .cycleQuarters)?.width
+        }
+        #expect(width(2) == (screen.width / 4).rounded(.down))
+    }
+
+    @Test func hoppingLandsOnTheNearSideOfTheNextScreen() {
+        let other = screen.offsetBy(dx: screen.width, dy: 0)
+        let screens = [other, screen]
+        let right = WindowGeometry.hop(.rightHalf, window: window, screens: screens)
+        #expect(right?.action == .leftHalf)
+        #expect(right?.target == WindowGeometry.target(.leftHalf, window: window, screens: [other]))
+        let left = WindowGeometry.hop(.leftHalf, window: window, screens: screens)
+        #expect(left?.target == WindowGeometry.target(.rightHalf, window: window, screens: [other]))
+        #expect(WindowGeometry.hop(.topHalf, window: window, screens: screens) == nil)
+        #expect(WindowGeometry.hop(.leftHalf, window: window, screens: [screen]) == nil)
+    }
+
+    @MainActor @Test func theOldCycleSwitchCarriesOver() throws {
+        let defaults = try #require(UserDefaults(suiteName: "RepeatActionTests"))
+        defaults.removePersistentDomain(forName: "RepeatActionTests")
+        #expect(Preferences(defaults: defaults).windowsRepeatAction == .nothing)
+        defaults.set(true, forKey: "windowsCycleSizes")
+        #expect(Preferences(defaults: defaults).windowsRepeatAction == .cycleThirds)
     }
 
     @Test func nextDisplayKeepsProportionsAndCycles() throws {
@@ -173,5 +201,89 @@ struct WindowPreferencesTests {
         let second = Preferences(defaults: defaults)
         #expect(second.windowsEnabled)
         #expect(second[windowShortcut: .maximize].displayString == "⌃⌥⌘S")
+    }
+}
+
+struct PointerDragTests {
+    let configuration = PointerDragConfiguration(
+        move: [.command, .shift], resize: [.option, .shift], resizeMode: .classic)
+    let moveKeys: CGEventFlags = [.maskCommand, .maskShift]
+    let window = CGRect(x: 100, y: 100, width: 400, height: 300)
+
+    @Test func modifiersMustMatchExactly() {
+        #expect(configuration.mode(for: moveKeys) == .move)
+        #expect(configuration.mode(for: [.maskCommand, .maskShift, .maskAlphaShift, .maskNonCoalesced]) == .move)
+        #expect(configuration.mode(for: [.maskAlternate, .maskShift]) == .resize)
+        #expect(configuration.mode(for: [.maskCommand, .maskShift, .maskAlternate, .maskControl]) == nil)
+        #expect(configuration.mode(for: .maskCommand) == nil)
+    }
+
+    @Test func holdingKeysDoesNothingUntilThePointerMoves() {
+        var state = PointerDragState()
+        let held = state.handle(.flags, flags: moveKeys, at: .zero, with: configuration)
+        #expect(held == nil)
+        let moved = state.handle(.move, flags: moveKeys, at: .zero, with: configuration)
+        #expect(moved?.mode == .move)
+    }
+
+    @Test func releasingStartsANewSession() {
+        var state = PointerDragState()
+        let first = state.handle(.move, flags: moveKeys, at: .zero, with: configuration)
+        _ = state.handle(.flags, flags: [], at: .zero, with: configuration)
+        let second = state.handle(.move, flags: moveKeys, at: .zero, with: configuration)
+        #expect(first?.session != second?.session)
+    }
+
+    @Test func aShortcutStopsItUntilTheKeysAreReleased() {
+        var state = PointerDragState()
+        _ = state.handle(.key, flags: moveKeys, at: .zero, with: configuration)
+        let blocked = state.handle(.move, flags: moveKeys, at: .zero, with: configuration)
+        #expect(blocked == nil)
+        _ = state.handle(.flags, flags: [], at: .zero, with: configuration)
+        let again = state.handle(.move, flags: moveKeys, at: .zero, with: configuration)
+        #expect(again != nil)
+    }
+
+    @Test func selectingWithArrowsBlocksIt() {
+        var state = PointerDragState()
+        _ = state.handle(.key, flags: [.maskCommand, .maskShift, .maskSecondaryFn], at: .zero, with: configuration)
+        let moved = state.handle(.move, flags: moveKeys, at: .zero, with: configuration)
+        #expect(moved == nil)
+    }
+
+    @Test func movingFollowsThePointer() {
+        let drag = DragGeometry(start: window, grab: CGPoint(x: 150, y: 120), resizeMode: .classic)
+        #expect(drag.moved(to: CGPoint(x: 170, y: 90)) == CGPoint(x: 120, y: 70))
+    }
+
+    @Test func classicResizingKeepsTheTopLeft() {
+        let drag = DragGeometry(start: window, grab: CGPoint(x: 150, y: 120), resizeMode: .classic)
+        #expect(drag.resized(to: CGPoint(x: 200, y: 140)) == CGRect(x: 100, y: 100, width: 450, height: 320))
+        #expect(drag.resized(to: CGPoint(x: -900, y: -900)).size == CGSize(width: 100, height: 100))
+    }
+
+    @Test(arguments: [
+        (CGPoint(x: 150, y: 150), CGPoint(x: 500, y: 400)),
+        (CGPoint(x: 450, y: 150), CGPoint(x: 100, y: 400)),
+        (CGPoint(x: 150, y: 350), CGPoint(x: 500, y: 100)),
+        (CGPoint(x: 450, y: 350), CGPoint(x: 100, y: 100)),
+    ])
+    func closestCornerKeepsTheOppositeOne(grab: CGPoint, fixed: CGPoint) {
+        let drag = DragGeometry(start: window, grab: grab, resizeMode: .closestCorner)
+        let frame = drag.resized(to: CGPoint(x: grab.x + 30, y: grab.y + 20))
+        #expect([frame.minX, frame.maxX].contains(fixed.x))
+        #expect([frame.minY, frame.maxY].contains(fixed.y))
+    }
+
+    @MainActor @Test func modifierChoicesStayDistinctAndNotEmpty() throws {
+        let defaults = try #require(UserDefaults(suiteName: "PointerDragTests"))
+        defaults.removePersistentDomain(forName: "PointerDragTests")
+        let preferences = Preferences(defaults: defaults)
+        preferences.toggle(.command, for: .move)
+        preferences.toggle(.shift, for: .move)
+        #expect(preferences.pointerMoveModifiers == [.shift])
+        preferences.toggle(.option, for: .move)
+        #expect(preferences.pointerMoveModifiers == [.shift])
+        #expect(Preferences(defaults: defaults).pointerMoveModifiers == [.shift])
     }
 }

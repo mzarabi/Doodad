@@ -119,9 +119,20 @@ extension SettingsItem {
         tab: .windows, section: "Window management", title: "Move windows with shortcuts",
         subtitle: "Halves, quarters and more for the window you're using.", keywords: "snap tile resize arrange")
 
-    static let windowsCycleSizes = SettingsItem(
-        tab: .windows, section: "Window management", title: "Cycle sizes",
-        subtitle: "Press a half or quarter again for two thirds, then one third.", keywords: "repeat thirds width")
+    static let windowsRepeatAction = SettingsItem(
+        tab: .windows, section: "Window management", title: "Press again to",
+        subtitle: "What pressing a half or quarter a second time does.",
+        keywords: "repeat cycle sizes thirds quarters width display")
+
+    static let pointerDrag = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Move and resize with modifiers",
+        subtitle: "Hold the keys and move the pointer over a window.", keywords: "drag mouse trackpad")
+    static let pointerMove = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Move", keywords: "drag modifiers keys")
+    static let pointerResize = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Resize", keywords: "drag modifiers keys size")
+    static let pointerResizeMode = SettingsItem(
+        tab: .windows, section: "Move and resize", title: "Resize from", keywords: "corner classic closest mode")
 
     static let cleaningStart = SettingsItem(
         tab: .cleaning, section: "Cleaning mode", title: "Clean the keyboard",
@@ -148,7 +159,8 @@ extension SettingsItem {
         clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps,
         keepAwake, keepAwakeDuration, keepAwakeShortcut,
         keepsScreenOn, keepAwakeAtLaunch, stopsOnLowBattery, colorsMenuBarIcon,
-        windowsEnabled, windowsCycleSizes,
+        windowsEnabled, windowsRepeatAction,
+        pointerDrag, pointerMove, pointerResize, pointerResizeMode,
         cleaningStart, cleaningDuration, cleaningShortcut, cleaningLocksPointer,
     ] + WindowAction.allCases.map { windowShortcut($0) }
 }

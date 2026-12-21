@@ -35,6 +35,29 @@ final class Preferences {
     var stopsOnLowBattery: Bool { didSet { defaults.set(stopsOnLowBattery, forKey: Keys.stopsOnLowBattery) } }
     var colorsMenuBarIcon: Bool { didSet { defaults.set(colorsMenuBarIcon, forKey: Keys.colorsMenuBarIcon) } }
 
+    var pointerDragEnabled: Bool { didSet { defaults.set(pointerDragEnabled, forKey: Keys.pointerDragEnabled) } }
+    private(set) var pointerMoveModifiers: Set<DragModifier> {
+        didSet { defaults.set(pointerMoveModifiers.map(\.rawValue).sorted(), forKey: Keys.pointerMoveModifiers) }
+    }
+    private(set) var pointerResizeModifiers: Set<DragModifier> {
+        didSet { defaults.set(pointerResizeModifiers.map(\.rawValue).sorted(), forKey: Keys.pointerResizeModifiers) }
+    }
+    var pointerResizeMode: ResizeMode { didSet { defaults.set(pointerResizeMode.rawValue, forKey: Keys.pointerResizeMode) } }
+
+    var pointerDragConfiguration: PointerDragConfiguration {
+        PointerDragConfiguration(
+            move: pointerMoveModifiers, resize: pointerResizeModifiers, resizeMode: pointerResizeMode)
+    }
+
+    /// Adds or removes a key for moving or resizing. Refused if it would leave no keys, or make the two alike.
+    func toggle(_ modifier: DragModifier, for mode: DragMode) {
+        let current = mode == .move ? pointerMoveModifiers : pointerResizeModifiers
+        let other = mode == .move ? pointerResizeModifiers : pointerMoveModifiers
+        let changed = current.symmetricDifference([modifier])
+        guard !changed.isEmpty, changed != other else { return }
+        if mode == .move { pointerMoveModifiers = changed } else { pointerResizeModifiers = changed }
+    }
+
     var cleaningDuration: CleaningDuration {
         didSet { defaults.set(cleaningDuration.rawValue, forKey: Keys.cleaningDuration) }
     }
@@ -42,7 +65,9 @@ final class Preferences {
     var cleaningLocksPointer: Bool { didSet { defaults.set(cleaningLocksPointer, forKey: Keys.cleaningLocksPointer) } }
 
     var windowsEnabled: Bool { didSet { defaults.set(windowsEnabled, forKey: Keys.windowsEnabled) } }
-    var windowsCycleSizes: Bool { didSet { defaults.set(windowsCycleSizes, forKey: Keys.windowsCycleSizes) } }
+    var windowsRepeatAction: RepeatAction {
+        didSet { defaults.set(windowsRepeatAction.rawValue, forKey: Keys.windowsRepeatAction) }
+    }
     private var windowShortcuts: [String: Shortcut] { didSet { store(windowShortcuts, forKey: Keys.windowShortcuts) } }
 
     subscript(windowShortcut action: WindowAction) -> Shortcut {
@@ -92,6 +117,11 @@ final class Preferences {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
     }
 
+    private static func modifiers(_ defaults: UserDefaults, _ key: String, default value: Set<DragModifier>) -> Set<DragModifier> {
+        let saved = Set(defaults.stringArray(forKey: key)?.compactMap(DragModifier.init(rawValue:)) ?? [])
+        return saved.isEmpty ? value : saved
+    }
+
     private func store<T: Encodable>(_ value: T, forKey key: String) {
         defaults.set(try? JSONEncoder().encode(value), forKey: key)
     }
@@ -117,11 +147,18 @@ final class Preferences {
         keepAwakeAtLaunch = defaults.bool(forKey: Keys.keepAwakeAtLaunch)
         stopsOnLowBattery = defaults.object(forKey: Keys.stopsOnLowBattery) as? Bool ?? true
         colorsMenuBarIcon = defaults.object(forKey: Keys.colorsMenuBarIcon) as? Bool ?? true
+        pointerDragEnabled = defaults.bool(forKey: Keys.pointerDragEnabled)
+        pointerMoveModifiers = Self.modifiers(defaults, Keys.pointerMoveModifiers, default: [.command, .shift])
+        pointerResizeModifiers = Self.modifiers(defaults, Keys.pointerResizeModifiers, default: [.option, .shift])
+        pointerResizeMode = Self.option(defaults, Keys.pointerResizeMode, default: .classic)
         cleaningDuration = Self.option(defaults, Keys.cleaningDuration, default: .minute)
         cleaningShortcut = Self.decoded(defaults, Keys.cleaningShortcut) ?? Self.defaultCleaningShortcut
         cleaningLocksPointer = defaults.bool(forKey: Keys.cleaningLocksPointer)
         windowsEnabled = defaults.bool(forKey: Keys.windowsEnabled)
-        windowsCycleSizes = defaults.bool(forKey: Keys.windowsCycleSizes)
+        // 0.2.0 had a "Cycle sizes" switch instead.
+        windowsRepeatAction = Self.option(
+            defaults, Keys.windowsRepeatAction,
+            default: defaults.bool(forKey: Keys.windowsCycleSizes) ? .cycleThirds : .nothing)
         windowShortcuts = Self.decoded(defaults, Keys.windowShortcuts) ?? [:]
     }
 
@@ -144,11 +181,16 @@ final class Preferences {
         static let keepAwakeAtLaunch = "keepAwakeAtLaunch"
         static let stopsOnLowBattery = "stopsOnLowBattery"
         static let colorsMenuBarIcon = "colorsMenuBarIcon"
+        static let pointerDragEnabled = "pointerDragEnabled"
+        static let pointerMoveModifiers = "pointerMoveModifiers"
+        static let pointerResizeModifiers = "pointerResizeModifiers"
+        static let pointerResizeMode = "pointerResizeMode"
         static let cleaningDuration = "cleaningDuration"
         static let cleaningShortcut = "cleaningShortcut"
         static let cleaningLocksPointer = "cleaningLocksPointer"
         static let windowsEnabled = "windowsEnabled"
         static let windowShortcuts = "windowShortcuts"
         static let windowsCycleSizes = "windowsCycleSizes"
+        static let windowsRepeatAction = "windowsRepeatAction"
     }
 }

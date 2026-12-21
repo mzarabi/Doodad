@@ -59,9 +59,11 @@ Put the window you're using where you want it, without reaching for the mouse.
 | **⌃⌥C** | The middle, at the same size |
 | **⌃⌥⌘←** **⌃⌥⌘→** | The previous or next display |
 
-Turn on **Cycle sizes** and pressing a half or quarter again gives you two thirds, then one third.
+Choose what pressing a half or quarter again does: nothing, cycle through other sizes (½, ⅔, ⅓ or ½, ⅓, ¼), or, for the left and right halves, carry the window on to the next display.
 
 You can change or remove any of these in Settings. If one does nothing, another app may already be using it.
+
+You can also move windows without aiming for the title bar. Turn on **Move and resize with modifiers**, then hold **⌘⇧** and move the pointer to move the window under it, or hold **⌥⇧** to resize it. You can choose other keys and resize from the closest corner.
 
 ### 🧽 Keyboard cleaning mode
 

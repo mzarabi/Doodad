@@ -7,6 +7,7 @@ import SwiftUI
 /// Locks the keyboard for a while so it can be wiped, with a countdown that always unlocks it.
 @Observable
 final class CleaningController {
+    private(set) var isLocked = false
     private(set) var secondsLeft = 0
     private(set) var locksPointer = false
 
@@ -50,6 +51,7 @@ final class CleaningController {
         run?.cancel()
         run = nil
         tap.stop()
+        isLocked = false
         guard !observers.isEmpty else { return }
         for (center, observer) in observers { center.removeObserver(observer) }
         observers = []
@@ -76,6 +78,7 @@ final class CleaningController {
             showFailure("Check that Doodad has Accessibility in System Settings.")
             return
         }
+        isLocked = true
         capsLockWasOn = CapsLock.isOn
         let duration = preferences.cleaningDuration.seconds
         secondsLeft = duration

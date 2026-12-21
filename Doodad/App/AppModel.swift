@@ -12,6 +12,7 @@ final class AppModel {
     let menuBarIcon = KeepAwakeIcon()
     let windows = WindowController()
     let cleaning: CleaningController
+    let pointerDrag = PointerDragController()
 
     @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
     @ObservationIgnored private let clipboardHotkey = GlobalHotkey(id: 2)
@@ -34,7 +35,7 @@ final class AppModel {
     @ObservationIgnored private var settingsOpen = false
 
     var needsPermission: Bool {
-        !access.isTrusted && (preferences.hyperEnabled || preferences.windowsEnabled)
+        !access.isTrusted && (preferences.hyperEnabled || preferences.windowsEnabled || preferences.pointerDragEnabled)
     }
 
     init(preferences: Preferences = Preferences()) {
@@ -53,12 +54,13 @@ final class AppModel {
         for (action, hotkey) in windowHotkeys {
             hotkey.onPress = { [weak self] in
                 guard let self else { return }
-                self.windows.perform(action, cycles: self.preferences.windowsCycleSizes)
+                self.windows.perform(action, repeats: self.preferences.windowsRepeatAction)
             }
         }
         access.start()
         keepAwake.watchPower()
         observe { [weak self] in self?.applyHyperKey() }
+        observe { [weak self] in self?.applyPointerDrag() }
         observe { [weak self] in self?.applyClipboard() }
         observe { [weak self] in self?.applyRetention() }
         observe { [weak self] in self?.applyHotkeys() }
@@ -70,6 +72,7 @@ final class AppModel {
 
     func stop() {
         cleaning.stop()
+        pointerDrag.apply(nil)
         hyperKey.stop()
         keepAwake.stop()
     }
@@ -99,6 +102,12 @@ final class AppModel {
         )
         // Without Accessibility the tap can't work, and remapping would leave the key dead.
         hyperKey.apply(preferences.hyperEnabled && access.isTrusted ? configuration : nil)
+    }
+
+    private func applyPointerDrag() {
+        let configuration = preferences.pointerDragConfiguration
+        let allowed = preferences.pointerDragEnabled && access.isTrusted && !cleaning.isLocked
+        pointerDrag.apply(allowed ? configuration : nil)
     }
 
     private func applyClipboard() {

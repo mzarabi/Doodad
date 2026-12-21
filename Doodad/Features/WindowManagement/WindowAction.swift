@@ -1,5 +1,28 @@
 import Carbon.HIToolbox
 
+/// What pressing a half or quarter again does.
+nonisolated enum RepeatAction: String, PreferenceOption {
+    case nothing, cycleThirds, cycleQuarters, nextDisplay
+
+    var title: String {
+        switch self {
+        case .nothing: "Do nothing"
+        case .cycleThirds: "Cycle ½, ⅔, ⅓"
+        case .cycleQuarters: "Cycle ½, ⅓, ¼"
+        case .nextDisplay: "Move to the next display"
+        }
+    }
+
+    /// The shares of the screen stepped through, as numerator and denominator.
+    var shares: [(of: CGFloat, in: CGFloat)] {
+        switch self {
+        case .nothing, .nextDisplay: [(1, 2)]
+        case .cycleThirds: [(1, 2), (2, 3), (1, 3)]
+        case .cycleQuarters: [(1, 2), (1, 3), (1, 4)]
+        }
+    }
+}
+
 /// Somewhere a shortcut can put the frontmost window.
 nonisolated enum WindowAction: String, CaseIterable, Identifiable, Sendable {
     case leftHalf, rightHalf, topHalf, bottomHalf
