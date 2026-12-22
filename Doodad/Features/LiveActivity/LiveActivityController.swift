@@ -13,6 +13,8 @@ final class LiveActivityController {
     private(set) var clients: [LiveActivityClient] = []
     /// The apps macOS has hidden from the indicator, as saved.
     private(set) var hidden: [String] = []
+    /// Apps seen before, so one that isn't running now still has its name and icon.
+    private(set) var known: [String: LiveActivityClient]
 
     nonisolated enum Access: Sendable { case unknown, allowed, needed }
 
@@ -28,10 +30,13 @@ final class LiveActivityController {
     @ObservationIgnored private var scopedURL: URL?
 
     private static let bookmarkKey = "liveActivityAccessBookmark"
+    private static let knownKey = "liveActivityKnownClients"
 
     init(store: any LiveActivityStore = SystemLiveActivityStore(), defaults: UserDefaults = .standard) {
         self.store = store
         self.defaults = defaults
+        known = defaults.data(forKey: Self.knownKey)
+            .flatMap { try? JSONDecoder().decode([String: LiveActivityClient].self, from: $0) } ?? [:]
     }
 
     // MARK: - Access
@@ -87,13 +92,24 @@ final class LiveActivityController {
     func refresh() {
         guard Self.isSupported else { return }
         let store = store
+        let known = known
         queue.async { [weak self] in
             let found = store.detectedClients()
             let saved = store.hiddenClients()
+            var learned = known
+            for client in found { learned[client.id] = client }
+            // A hidden app that isn't running has no name yet, so look it up once.
+            for id in saved ?? [] where learned[id] == nil {
+                if let client = LiveActivityClient.locate(bundleID: id) { learned[id] = client }
+            }
             Task { @MainActor in
                 guard let self else { return }
                 if self.clients != found { self.clients = found }
                 if let saved, self.hidden != saved { self.hidden = saved }
+                if self.known != learned {
+                    self.known = learned
+                    self.defaults.set(try? JSONEncoder().encode(learned), forKey: Self.knownKey)
+                }
             }
         }
     }

@@ -16,8 +16,11 @@ struct IndicatorSettingsView: View {
             Row(id: client.id, name: client.name, icon: icon(for: client))
         }
         for id in liveActivity.hidden where !rows.contains(where: { $0.id == id }) {
-            let app = InstalledApp(bundleID: id)
-            rows.append(Row(id: id, name: app?.name ?? id, icon: app?.icon ?? Self.genericIcon))
+            if let client = liveActivity.known[id] {
+                rows.append(Row(id: id, name: client.name, icon: icon(for: client)))
+            } else {
+                rows.append(Row(id: id, name: id, icon: Self.genericIcon))
+            }
         }
         return rows.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -113,19 +116,5 @@ struct IndicatorSettingsView: View {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
-    }
-}
-
-/// Grey explanatory text that lines up with the section titles.
-private struct Callout: View {
-    let text: String
-
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Text(text)
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
     }
 }

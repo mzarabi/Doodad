@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import notify
 
@@ -15,11 +16,33 @@ nonisolated protocol LiveActivityStore: Sendable {
 }
 
 /// An app macOS tracks for the indicator.
-nonisolated struct LiveActivityClient: Identifiable, Equatable, Sendable {
+nonisolated struct LiveActivityClient: Identifiable, Equatable, Sendable, Codable {
     /// The bundle ID, or the path for an app without one. This is what the hidden list stores.
     let id: String
     var name: String
     var path: String?
+
+    /// Finds an installed app by bundle ID. macOS's own lookup doesn't know helper apps that live inside
+    /// another app's `LoginItems` folder, so those are searched for too. `nil` when nothing matches.
+    static func locate(bundleID: String, in roots: [String] = ["/Applications", NSHomeDirectory() + "/Applications"]) -> LiveActivityClient? {
+        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) ?? helperURL(bundleID, in: roots)
+        guard let url else { return nil }
+        return LiveActivityClient(id: bundleID, name: url.deletingPathExtension().lastPathComponent, path: url.path)
+    }
+
+    private static func helperURL(_ bundleID: String, in roots: [String]) -> URL? {
+        let files = FileManager.default
+        for root in roots {
+            for app in (try? files.contentsOfDirectory(atPath: root)) ?? [] where app.hasSuffix(".app") {
+                let folder = "\(root)/\(app)/Contents/Library/LoginItems"
+                for item in (try? files.contentsOfDirectory(atPath: folder)) ?? [] where item.hasSuffix(".app") {
+                    let url = URL(filePath: "\(folder)/\(item)")
+                    if Bundle(url: url)?.bundleIdentifier == bundleID { return url }
+                }
+            }
+        }
+        return nil
+    }
 
     /// `bundle:com.example.App` and `path:/some/App` both become the part after the colon.
     static func normalized(_ identityKey: String) -> String {

@@ -193,3 +193,17 @@ struct ErrorLabel: View {
         }
     }
 }
+
+/// Grey explanatory text that lines up with the section titles.
+struct Callout: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+    }
+}

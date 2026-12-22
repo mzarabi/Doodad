@@ -130,3 +130,28 @@ struct LiveActivityClientTests {
         #expect(LiveActivityClient.parse(Data("nope".utf8)).isEmpty)
     }
 }
+
+struct LiveActivityLookupTests {
+    /// Builds `<root>/Host.app/Contents/Library/LoginItems/Helper.app` with a bundle ID.
+    private func makeHelper(id: String) throws -> String {
+        let root = FileManager.default.temporaryDirectory.appending(path: "doodad-\(UUID().uuidString)")
+        let contents = root.appending(path: "Host.app/Contents/Library/LoginItems/The Helper.app/Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": id, "CFBundlePackageType": "APPL"], format: .xml, options: 0)
+        try info.write(to: contents.appending(path: "Info.plist"))
+        return root.path
+    }
+
+    @Test func findsAHelperInsideAnotherApp() throws {
+        let root = try makeHelper(id: "test.doodad.helper")
+        let client = LiveActivityClient.locate(bundleID: "test.doodad.helper", in: [root])
+        #expect(client?.name == "The Helper")
+        #expect(client?.path?.hasSuffix("Host.app/Contents/Library/LoginItems/The Helper.app") == true)
+    }
+
+    @Test func returnsNothingForAnUnknownID() throws {
+        let root = try makeHelper(id: "test.doodad.helper")
+        #expect(LiveActivityClient.locate(bundleID: "test.doodad.missing", in: [root]) == nil)
+    }
+}
