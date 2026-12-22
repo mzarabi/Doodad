@@ -146,6 +146,14 @@ extension SettingsItem {
         tab: .cleaning, section: "Cleaning mode", title: "Lock the trackpad and mouse too",
         subtitle: "Ignores clicks and scrolling. Only the countdown unlocks them.", keywords: "pointer cursor click")
 
+    static let indicatorAccess = SettingsItem(
+        tab: .liveActivity, section: "Access", title: "Settings file access",
+        keywords: "permission allow grant file plist save")
+    static let indicatorApps = SettingsItem(
+        tab: .liveActivity, section: "Apps", title: "Hidden applications",
+        subtitle: "These apps won't bring up the keyboard and mouse indicator.",
+        keywords: "privacy indicator keyboard mouse live activity accessing menu bar badge hide")
+
     static func windowShortcut(_ action: WindowAction) -> SettingsItem {
         SettingsItem(
             tab: .windows, section: "Shortcuts", title: action.title,
@@ -162,5 +170,6 @@ extension SettingsItem {
         windowsEnabled, windowsRepeatAction,
         pointerDrag, pointerMove, pointerResize, pointerResizeMode,
         cleaningStart, cleaningDuration, cleaningShortcut, cleaningLocksPointer,
+        indicatorAccess, indicatorApps,
     ] + WindowAction.allCases.map { windowShortcut($0) }
 }

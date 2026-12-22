@@ -31,7 +31,7 @@ struct ClipboardSettingsView: View {
             if clipboard.isLocked {
                 ErrorLabel(message: "The saved history can't be unlocked. Reopen Doodad, or press Clear to start over.")
             }
-            DisabledAppsSection(preferences: preferences)
+            AppListSection(item: .disabledApps, bundleIDs: $preferences.disabledApps)
             if preferences.clipboardEnabled && clipboard.isBlocked {
                 ErrorLabel(message: "New copies aren't recorded. Allow Doodad under Privacy & Security › Paste from Other Apps.")
             }

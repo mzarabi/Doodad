@@ -13,6 +13,7 @@ final class AppModel {
     let windows = WindowController()
     let cleaning: CleaningController
     let pointerDrag = PointerDragController()
+    let liveActivity = LiveActivityController()
 
     @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
     @ObservationIgnored private let clipboardHotkey = GlobalHotkey(id: 2)
@@ -58,6 +59,7 @@ final class AppModel {
             }
         }
         access.start()
+        liveActivity.restoreAccess()
         keepAwake.watchPower()
         observe { [weak self] in self?.applyHyperKey() }
         observe { [weak self] in self?.applyPointerDrag() }

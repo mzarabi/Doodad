@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsTab: Int, CaseIterable, Identifiable {
-    case general, hyperKey, colorPicker, clipboard, keepAwake, windows, cleaning, about
+    case general, hyperKey, colorPicker, clipboard, keepAwake, windows, cleaning, liveActivity, about
 
     var id: Int { rawValue }
 
@@ -14,6 +14,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .keepAwake: "Keep Awake"
         case .windows: "Windows"
         case .cleaning: "Cleaning"
+        case .liveActivity: "Privacy Indicator"
         case .about: "About"
         }
     }
@@ -27,6 +28,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .keepAwake: "cup.and.saucer.fill"
         case .windows: "macwindow"
         case .cleaning: "sparkles"
+        case .liveActivity: "eye.slash.fill"
         case .about: "info"
         }
     }
@@ -40,6 +42,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .keepAwake: .brown
         case .windows: .indigo
         case .cleaning: .mint
+        case .liveActivity: .purple
         case .about: .teal
         }
     }
@@ -47,18 +50,24 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning: ""
+        case .liveActivity: "privacy keyboard mouse live activity menu bar badge"
         case .about: "version github license"
         }
     }
 
     var sectionTitle: String {
         switch self {
-        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning: "Settings"
+        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning, .liveActivity: "Settings"
         case .about: "Doodad"
         }
     }
 
-    static let groups: [[SettingsTab]] = [[.general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning], [.about]]
+    /// The indicator only exists on macOS 27.3 and later, so older versions never see its page.
+    static var groups: [[SettingsTab]] {
+        var first: [SettingsTab] = [.general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning]
+        if LiveActivityController.isSupported { first.append(.liveActivity) }
+        return [first, [.about]]
+    }
 }
 
 @Observable
@@ -121,6 +130,7 @@ struct SettingsRootView: View {
         case .keepAwake: KeepAwakeSettingsView(preferences: model.preferences, keepAwake: model.keepAwake)
         case .windows: WindowSettingsView(preferences: model.preferences, access: model.access)
         case .cleaning: CleaningSettingsView(preferences: model.preferences, cleaning: model.cleaning, access: model.access)
+        case .liveActivity: IndicatorSettingsView(liveActivity: model.liveActivity)
         case .about: AboutSettingsView()
         }
     }
