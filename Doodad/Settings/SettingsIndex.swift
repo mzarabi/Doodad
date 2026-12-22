@@ -49,7 +49,7 @@ extension SettingsTab {
 extension SettingsItem {
     static let permission = SettingsItem(
         tab: .general, section: "Permission", title: "Accessibility",
-        keywords: "permission access granted grant hyper key window management cleaning")
+        keywords: "permission access granted grant hyper key window management mouse scroll cleaning")
     static let launchAtLogin = SettingsItem(
         tab: .general, section: "Startup", title: "Launch at login", keywords: "startup")
     static let appVisibility = SettingsItem(
@@ -134,6 +134,34 @@ extension SettingsItem {
     static let pointerResizeMode = SettingsItem(
         tab: .windows, section: "Move and resize", title: "Resize from", keywords: "corner classic closest mode")
 
+    static let reversesMouseScroll = SettingsItem(
+        tab: .mouse, section: "Scrolling", title: "Reverse scroll wheel direction",
+        subtitle: "Only for a mouse. The trackpad keeps its own direction.",
+        keywords: "natural scrolling mouse wheel reverse flip invert")
+
+    static let scrollDistanceMode = SettingsItem(
+        tab: .mouse, section: "Distance", title: "Distance per notch",
+        subtitle: "Move the same amount for every notch, however fast you spin.",
+        keywords: "scroll speed lines pixels fixed acceleration mouse wheel")
+
+    static let scrollLines = SettingsItem(
+        tab: .mouse, section: "Distance", title: "Lines per notch", keywords: "scroll distance speed lines mouse wheel")
+
+    static let scrollPixels = SettingsItem(
+        tab: .mouse, section: "Distance", title: "Pixels per notch", keywords: "scroll distance speed pixels mouse wheel")
+
+    static let scrollsPrecisely = SettingsItem(
+        tab: .mouse, section: "Scroll modifiers", title: "Hold ⌥ to scroll precisely",
+        subtitle: "The wheel moves a quarter as far.", keywords: "option alt slow fine mouse wheel")
+
+    static let scrollsSwiftly = SettingsItem(
+        tab: .mouse, section: "Scroll modifiers", title: "Hold ⌃ to scroll swiftly",
+        subtitle: "The wheel moves four times as far.", keywords: "control ctrl fast quick mouse wheel")
+
+    static let zoomsWithScroll = SettingsItem(
+        tab: .mouse, section: "Scroll modifiers", title: "Hold ⌘ to zoom",
+        subtitle: "Scrolling presses ⌘+ and ⌘− in the app.", keywords: "command zoom in out magnify mouse wheel")
+
     static let cleaningStart = SettingsItem(
         tab: .cleaning, section: "Cleaning mode", title: "Clean the keyboard",
         subtitle: "Locks the keys so you can wipe them.", keywords: "lock wipe disable")
@@ -170,6 +198,7 @@ extension SettingsItem {
         windowsEnabled, windowsRepeatAction,
         pointerDrag, pointerMove, pointerResize, pointerResizeMode,
         cleaningStart, cleaningDuration, cleaningShortcut, cleaningLocksPointer,
+        reversesMouseScroll, scrollDistanceMode, scrollLines, scrollPixels, scrollsPrecisely, scrollsSwiftly, zoomsWithScroll,
         indicatorAccess, indicatorApps,
     ] + WindowAction.allCases.map { windowShortcut($0) }
 }

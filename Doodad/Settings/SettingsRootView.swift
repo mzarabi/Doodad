@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsTab: Int, CaseIterable, Identifiable {
-    case general, hyperKey, colorPicker, clipboard, keepAwake, windows, cleaning, liveActivity, about
+    case general, hyperKey, colorPicker, clipboard, keepAwake, windows, mouse, cleaning, liveActivity, about
 
     var id: Int { rawValue }
 
@@ -13,6 +13,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .clipboard: "Clipboard"
         case .keepAwake: "Keep Awake"
         case .windows: "Windows"
+        case .mouse: "Mouse"
         case .cleaning: "Cleaning"
         case .liveActivity: "Privacy Indicator"
         case .about: "About"
@@ -27,6 +28,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .clipboard: "doc.on.clipboard.fill"
         case .keepAwake: "cup.and.saucer.fill"
         case .windows: "macwindow"
+        case .mouse: "computermouse.fill"
         case .cleaning: "sparkles"
         case .liveActivity: "eye.slash.fill"
         case .about: "info"
@@ -41,6 +43,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
         case .clipboard: .orange
         case .keepAwake: .brown
         case .windows: .indigo
+        case .mouse: .cyan
         case .cleaning: .mint
         case .liveActivity: .purple
         case .about: .teal
@@ -49,7 +52,7 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
 
     var keywords: String {
         switch self {
-        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning: ""
+        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .mouse, .cleaning: ""
         case .liveActivity: "privacy keyboard mouse live activity menu bar badge"
         case .about: "version github license"
         }
@@ -57,14 +60,14 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
 
     var sectionTitle: String {
         switch self {
-        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning, .liveActivity: "Settings"
+        case .general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .mouse, .cleaning, .liveActivity: "Settings"
         case .about: "Doodad"
         }
     }
 
     /// The indicator only exists on macOS 27.3 and later, so older versions never see its page.
     static var groups: [[SettingsTab]] {
-        var first: [SettingsTab] = [.general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .cleaning]
+        var first: [SettingsTab] = [.general, .hyperKey, .colorPicker, .clipboard, .keepAwake, .windows, .mouse, .cleaning]
         if LiveActivityController.isSupported { first.append(.liveActivity) }
         return [first, [.about]]
     }
@@ -129,6 +132,7 @@ struct SettingsRootView: View {
         case .clipboard: ClipboardSettingsView(preferences: model.preferences, clipboard: model.clipboard)
         case .keepAwake: KeepAwakeSettingsView(preferences: model.preferences, keepAwake: model.keepAwake)
         case .windows: WindowSettingsView(preferences: model.preferences, access: model.access)
+        case .mouse: MouseSettingsView(preferences: model.preferences, access: model.access)
         case .cleaning: CleaningSettingsView(preferences: model.preferences, cleaning: model.cleaning, access: model.access)
         case .liveActivity: IndicatorSettingsView(liveActivity: model.liveActivity)
         case .about: AboutSettingsView()

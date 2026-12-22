@@ -36,6 +36,28 @@ final class Preferences {
     var colorsMenuBarIcon: Bool { didSet { defaults.set(colorsMenuBarIcon, forKey: Keys.colorsMenuBarIcon) } }
 
     var pointerDragEnabled: Bool { didSet { defaults.set(pointerDragEnabled, forKey: Keys.pointerDragEnabled) } }
+    /// Turns a scroll wheel's direction around. A trackpad keeps its own direction.
+    var reversesMouseScroll: Bool { didSet { defaults.set(reversesMouseScroll, forKey: Keys.reversesMouseScroll) } }
+    /// Holding ⌥ makes the wheel scroll slowly, ⌃ quickly, and ⌘ zooms.
+    var scrollsPrecisely: Bool { didSet { defaults.set(scrollsPrecisely, forKey: Keys.scrollsPrecisely) } }
+    var scrollsSwiftly: Bool { didSet { defaults.set(scrollsSwiftly, forKey: Keys.scrollsSwiftly) } }
+    var zoomsWithScroll: Bool { didSet { defaults.set(zoomsWithScroll, forKey: Keys.zoomsWithScroll) } }
+
+    /// How far one wheel notch moves the page, instead of macOS's own speed-up.
+    var scrollDistanceMode: ScrollDistanceMode { didSet { defaults.set(scrollDistanceMode.rawValue, forKey: Keys.scrollDistanceMode) } }
+    var scrollLines: Int { didSet { defaults.set(scrollLines, forKey: Keys.scrollLines) } }
+    var scrollPixels: Int { didSet { defaults.set(scrollPixels, forKey: Keys.scrollPixels) } }
+
+    var scrollConfiguration: ScrollConfiguration {
+        let distance: ScrollDistance = switch scrollDistanceMode {
+        case .system: .system
+        case .lines: .lines(scrollLines)
+        case .pixels: .pixels(scrollPixels)
+        }
+        return ScrollConfiguration(
+            reverse: reversesMouseScroll, precise: scrollsPrecisely, swift: scrollsSwiftly, zoom: zoomsWithScroll,
+            distance: distance)
+    }
     private(set) var pointerMoveModifiers: Set<DragModifier> {
         didSet { defaults.set(pointerMoveModifiers.map(\.rawValue).sorted(), forKey: Keys.pointerMoveModifiers) }
     }
@@ -117,6 +139,10 @@ final class Preferences {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
     }
 
+    private static func clamped(_ value: Int?, _ range: ClosedRange<Int>, default fallback: Int) -> Int {
+        value.map { min(max($0, range.lowerBound), range.upperBound) } ?? fallback
+    }
+
     private static func modifiers(_ defaults: UserDefaults, _ key: String, default value: Set<DragModifier>) -> Set<DragModifier> {
         let saved = Set(defaults.stringArray(forKey: key)?.compactMap(DragModifier.init(rawValue:)) ?? [])
         return saved.isEmpty ? value : saved
@@ -148,6 +174,15 @@ final class Preferences {
         stopsOnLowBattery = defaults.object(forKey: Keys.stopsOnLowBattery) as? Bool ?? true
         colorsMenuBarIcon = defaults.object(forKey: Keys.colorsMenuBarIcon) as? Bool ?? true
         pointerDragEnabled = defaults.bool(forKey: Keys.pointerDragEnabled)
+        reversesMouseScroll = defaults.bool(forKey: Keys.reversesMouseScroll)
+        scrollsPrecisely = defaults.bool(forKey: Keys.scrollsPrecisely)
+        scrollsSwiftly = defaults.bool(forKey: Keys.scrollsSwiftly)
+        zoomsWithScroll = defaults.bool(forKey: Keys.zoomsWithScroll)
+        scrollDistanceMode = Self.option(defaults, Keys.scrollDistanceMode, default: .system)
+        scrollLines = Self.clamped(defaults.object(forKey: Keys.scrollLines) as? Int,
+                                   ScrollDistance.linesRange, default: ScrollDistance.defaultLines)
+        scrollPixels = Self.clamped(defaults.object(forKey: Keys.scrollPixels) as? Int,
+                                    ScrollDistance.pixelsRange, default: ScrollDistance.defaultPixels)
         pointerMoveModifiers = Self.modifiers(defaults, Keys.pointerMoveModifiers, default: [.command, .shift])
         pointerResizeModifiers = Self.modifiers(defaults, Keys.pointerResizeModifiers, default: [.option, .shift])
         pointerResizeMode = Self.option(defaults, Keys.pointerResizeMode, default: .classic)
@@ -182,6 +217,13 @@ final class Preferences {
         static let stopsOnLowBattery = "stopsOnLowBattery"
         static let colorsMenuBarIcon = "colorsMenuBarIcon"
         static let pointerDragEnabled = "pointerDragEnabled"
+        static let reversesMouseScroll = "reversesMouseScroll"
+        static let scrollsPrecisely = "scrollsPrecisely"
+        static let scrollsSwiftly = "scrollsSwiftly"
+        static let zoomsWithScroll = "zoomsWithScroll"
+        static let scrollDistanceMode = "scrollDistanceMode"
+        static let scrollLines = "scrollLines"
+        static let scrollPixels = "scrollPixels"
         static let pointerMoveModifiers = "pointerMoveModifiers"
         static let pointerResizeModifiers = "pointerResizeModifiers"
         static let pointerResizeMode = "pointerResizeMode"

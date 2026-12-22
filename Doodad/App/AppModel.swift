@@ -13,6 +13,7 @@ final class AppModel {
     let windows = WindowController()
     let cleaning: CleaningController
     let pointerDrag = PointerDragController()
+    let scroll = ScrollController()
     let liveActivity = LiveActivityController()
 
     @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
@@ -36,7 +37,9 @@ final class AppModel {
     @ObservationIgnored private var settingsOpen = false
 
     var needsPermission: Bool {
-        !access.isTrusted && (preferences.hyperEnabled || preferences.windowsEnabled || preferences.pointerDragEnabled)
+        !access.isTrusted
+            && (preferences.hyperEnabled || preferences.windowsEnabled || preferences.pointerDragEnabled
+                || preferences.scrollConfiguration.isActive)
     }
 
     init(preferences: Preferences = Preferences()) {
@@ -63,6 +66,7 @@ final class AppModel {
         keepAwake.watchPower()
         observe { [weak self] in self?.applyHyperKey() }
         observe { [weak self] in self?.applyPointerDrag() }
+        observe { [weak self] in self?.applyScroll() }
         observe { [weak self] in self?.applyClipboard() }
         observe { [weak self] in self?.applyRetention() }
         observe { [weak self] in self?.applyHotkeys() }
@@ -75,6 +79,7 @@ final class AppModel {
     func stop() {
         cleaning.stop()
         pointerDrag.apply(nil)
+        scroll.apply(.off)
         hyperKey.stop()
         keepAwake.stop()
     }
@@ -110,6 +115,11 @@ final class AppModel {
         let configuration = preferences.pointerDragConfiguration
         let allowed = preferences.pointerDragEnabled && access.isTrusted && !cleaning.isLocked
         pointerDrag.apply(allowed ? configuration : nil)
+    }
+
+    private func applyScroll() {
+        let allowed = access.isTrusted && !cleaning.isLocked
+        scroll.apply(allowed ? preferences.scrollConfiguration : .off)
     }
 
     private func applyClipboard() {

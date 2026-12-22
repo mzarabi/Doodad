@@ -11,6 +11,18 @@ nonisolated extension PreferenceOption {
     var title: String { rawValue.capitalized }
 }
 
+nonisolated enum ScrollDistanceMode: String, PreferenceOption {
+    case system, lines, pixels
+
+    var title: String {
+        switch self {
+        case .system: "System"
+        case .lines: "By lines"
+        case .pixels: "By pixels"
+        }
+    }
+}
+
 nonisolated enum AppVisibility: String, PreferenceOption {
     case menuBar, menuBarAndDock, dock, hidden
 

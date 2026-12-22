@@ -71,6 +71,14 @@ Wipe your keyboard without typing nonsense. Choose **Clean Keyboard** from the m
 
 You can have it ignore clicks and scrolling too, in which case only the countdown unlocks it. The power button and some system gestures still work.
 
+### 🖱️ Mouse scrolling
+
+Turn the scroll wheel's direction around without touching your trackpad. Switch on **Reverse scroll wheel direction** under **Mouse** in Settings and your mouse scrolls the other way, while the trackpad keeps the direction you've set in System Settings.
+
+Under **Distance** you can make every notch of the wheel move the same amount, by lines or by pixels, instead of macOS speeding it up when you spin fast.
+
+Under **Scroll modifiers** you can also switch on three keys for the wheel: hold **⌥** to scroll precisely, **⌃** to scroll swiftly, or **⌘** to zoom the app in and out. They only act when that one key is held, so other shortcuts are untouched.
+
 ### 🫥 Hide apps from the keyboard and mouse indicator
 
 macOS 27.3 lists every app that watches your keys in a small "Accessing keyboard and mouse" indicator. Pick the apps you trust under **Privacy Indicator** in Settings and they stop bringing the indicator up. It still counts them, and it comes back whenever an app you haven't picked uses the keyboard or mouse, so you'd notice one you didn't expect. To keep it quiet, add every app that shows in its list.
