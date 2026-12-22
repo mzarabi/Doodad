@@ -35,6 +35,7 @@ lint:
 
 run: build
 	@pkill -x Doodad || true
+	@while pgrep -xq Doodad; do sleep 0.2; done
 	@open $(APP)
 
 # Release build copied to /Applications, replacing (and relaunching) any running copy.
