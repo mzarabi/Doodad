@@ -71,6 +71,12 @@ Wipe your keyboard without typing nonsense. Choose **Clean Keyboard** from the m
 
 You can have it ignore clicks and scrolling too, in which case only the countdown unlocks it. The power button and some system gestures still work.
 
+### 🫥 Hide apps from the keyboard and mouse indicator
+
+macOS 27.3 lists every app that watches your keys in a small "Accessing keyboard and mouse" indicator. Pick the apps you trust under **Privacy Indicator** in Settings and they stop bringing the indicator up. It still counts them, and it comes back whenever an app you haven't picked uses the keyboard or mouse, so you'd notice one you didn't expect. To keep it quiet, add every app that shows in its list.
+
+This only exists on macOS 27.3 and later, and it relies on a private macOS setting, so a system update may stop it working. macOS always leaves a small menu bar item behind.
+
 ## Your stuff stays yours
 
 - **It never leaves your Mac.** Doodad doesn't connect to the internet.
