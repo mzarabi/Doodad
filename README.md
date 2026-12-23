@@ -35,6 +35,7 @@ Press **⌃⌥⌘V** to find something you copied earlier: text, links, images, 
 | **⇧↩** | Copy it as plain text |
 | **⌘O** | Open a link in your browser |
 | **⌘P** or **⇥** | Show only one kind of item |
+| **↑** **↓** or **⌃K** **⌃J** | Move up or down the list |
 | **⌃X** | Remove an item |
 
 For files, Doodad remembers where they are rather than making a copy, so one you've since moved or deleted can't be copied again.

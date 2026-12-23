@@ -110,6 +110,10 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
         clipboard.remove(item)
     }
 
+    private func moveSelection(by step: Int) {
+        state.selection = min(max(state.selection + step, 0), max(results.count - 1, 0))
+    }
+
     private func cycleFilter(by step: Int) {
         let all = ClipboardFilter.allCases
         state.filter = all[((all.firstIndex(of: state.filter) ?? 0) + step + all.count) % all.count]
@@ -121,13 +125,26 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
             if !event.isARepeat { perform(command) }
             return true
         }
+        // Plain j and k type into the search field, so vim-style movement takes ⌃.
+        if event.modifierFlags.intersection([.command, .control, .option, .shift]) == .control {
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "j":
+                moveSelection(by: 1)
+                return true
+            case "k":
+                moveSelection(by: -1)
+                return true
+            default:
+                break
+            }
+        }
         switch Int(event.keyCode) {
         case kVK_Escape:
             hide()
         case kVK_DownArrow:
-            state.selection = min(state.selection + 1, max(results.count - 1, 0))
+            moveSelection(by: 1)
         case kVK_UpArrow:
-            state.selection = max(state.selection - 1, 0)
+            moveSelection(by: -1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
             if results.indices.contains(state.selection) {
                 clipboard.copy(results[state.selection], plain: event.modifierFlags.contains(.shift))
