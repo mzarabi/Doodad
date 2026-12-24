@@ -39,6 +39,8 @@ Press **⌃⌥⌘V** to find something you copied earlier: text, links, images, 
 | **↑** **↓** or **⌃K** **⌃J** | Move up or down the list |
 | **⌃X** | Remove an item |
 
+Turn on **Clean copied links** and the links you copy lose their tracking (`utm_*`, `fbclid`, `gclid` and the like) before you paste them. It's off by default.
+
 For files, Doodad remembers where they are rather than making a copy, so one you've since moved or deleted can't be copied again.
 
 Keep your history for a day, a week, a month, longer or forever. It starts at one week.

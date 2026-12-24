@@ -28,6 +28,11 @@ struct ClipboardSettingsView: View {
                         .disabled(clipboard.items.isEmpty && !clipboard.isLocked)
                 }
             }
+            SettingsSection(title: "Links") {
+                SettingsRow(.cleansLinks) {
+                    SettingsSwitch(isOn: $preferences.cleansLinks)
+                }
+            }
             if clipboard.isLocked {
                 ErrorLabel(message: "The saved history can't be unlocked. Reopen Doodad, or press Clear to start over.")
             }

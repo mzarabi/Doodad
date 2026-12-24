@@ -95,6 +95,11 @@ extension SettingsItem {
         tab: .clipboard, section: "History", title: "Clear history",
         subtitle: "Encrypted and stored on this Mac only, up to 500 MB.", keywords: "delete forget erase storage encryption private")
 
+    static let cleansLinks = SettingsItem(
+        tab: .clipboard, section: "Links", title: "Clean copied links",
+        subtitle: "Removes tracking like utm_source and fbclid from links you copy.",
+        keywords: "url tracking strip utm fbclid gclid remove parameters privacy")
+
     static let keepAwake = SettingsItem(
         tab: .keepAwake, section: "Keep awake", title: "Keep Mac awake",
         keywords: "sleep caffeine insomnia on off")
@@ -192,7 +197,7 @@ extension SettingsItem {
         permission, launchAtLogin, appVisibility,
         hyperEnabled, hyperSource, hyperModifiers, hyperTap,
         colorPick, colorShortcut, colorFormat, recentColors,
-        clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps,
+        clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps, cleansLinks,
         keepAwake, keepAwakeDuration, keepAwakeShortcut,
         keepsScreenOn, keepAwakeAtLaunch, stopsOnLowBattery, colorsMenuBarIcon,
         windowsEnabled, windowsRepeatAction,

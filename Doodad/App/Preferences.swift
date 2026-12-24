@@ -24,6 +24,8 @@ final class Preferences {
     var clipboardRetention: ClipboardRetention {
         didSet { defaults.set(clipboardRetention.rawValue, forKey: Keys.clipboardRetention) }
     }
+    /// Removes tracking parameters from links as they're copied.
+    var cleansLinks: Bool { didSet { defaults.set(cleansLinks, forKey: Keys.cleansLinks) } }
     var clipboardShortcut: Shortcut { didSet { store(clipboardShortcut, forKey: Keys.clipboardShortcut) } }
 
     var keepAwakeDuration: KeepAwakeDuration {
@@ -164,6 +166,7 @@ final class Preferences {
         recentColors = Self.decoded(defaults, Keys.recentColors) ?? []
         colorShortcut = Self.decoded(defaults, Keys.colorShortcut) ?? Self.defaultColorShortcut
         clipboardEnabled = defaults.bool(forKey: Keys.clipboardEnabled)
+        cleansLinks = defaults.bool(forKey: Keys.cleansLinks)
         disabledApps = defaults.stringArray(forKey: Keys.disabledApps) ?? Self.defaultDisabledApps
         clipboardRetention = Self.option(defaults, Keys.clipboardRetention, default: .week)
         clipboardShortcut = Self.decoded(defaults, Keys.clipboardShortcut) ?? Self.defaultClipboardShortcut
@@ -207,6 +210,7 @@ final class Preferences {
         static let recentColors = "recentColors"
         static let colorShortcut = "colorShortcut"
         static let clipboardEnabled = "clipboardEnabled"
+        static let cleansLinks = "cleansLinks"
         static let disabledApps = "disabledApps"
         static let clipboardRetention = "clipboardRetention"
         static let clipboardShortcut = "clipboardShortcut"

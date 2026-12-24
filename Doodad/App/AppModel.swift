@@ -9,6 +9,7 @@ final class AppModel {
     let colorPicker: ColorPickerController
     let clipboard: ClipboardController
     let keepAwake = KeepAwakeController()
+    let linkCleaner = LinkCleanerController()
     let menuBarIcon = KeepAwakeIcon()
     let windows = WindowController()
     let cleaning: CleaningController
@@ -69,6 +70,7 @@ final class AppModel {
         observe { [weak self] in self?.applyScroll() }
         observe { [weak self] in self?.applyClipboard() }
         observe { [weak self] in self?.applyRetention() }
+        observe { [weak self] in self?.applyLinkCleaner() }
         observe { [weak self] in self?.applyHotkeys() }
         observe { [weak self] in self?.applyDockVisibility() }
         observe { [weak self] in self?.applyKeepAwake() }
@@ -77,6 +79,7 @@ final class AppModel {
     }
 
     func stop() {
+        linkCleaner.stop()
         cleaning.stop()
         pointerDrag.apply(nil)
         scroll.apply(.off)
@@ -125,6 +128,10 @@ final class AppModel {
     private func applyClipboard() {
         clipboard.disabledApps = Set(preferences.disabledApps)
         clipboard.setEnabled(preferences.clipboardEnabled)
+    }
+
+    private func applyLinkCleaner() {
+        if preferences.cleansLinks { linkCleaner.start() } else { linkCleaner.stop() }
     }
 
     private func applyRetention() {
