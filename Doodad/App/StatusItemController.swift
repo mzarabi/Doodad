@@ -51,7 +51,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     private func keepAwakeItem() -> NSMenuItem {
-        let view = KeepAwakeMenuView(keepAwake: model.keepAwake, defaultDuration: model.preferences.keepAwakeDuration)
+        let view = KeepAwakeMenuView(keepAwake: model.keepAwake)
         let host = NSHostingView(rootView: view)
         host.frame.size = host.fittingSize
         let entry = NSMenuItem()

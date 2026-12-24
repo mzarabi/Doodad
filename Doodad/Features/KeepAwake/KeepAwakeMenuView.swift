@@ -1,27 +1,16 @@
 import SwiftUI
 
-/// Keep Awake at the top of the menu: a switch, what it's doing, and one button per length.
+/// Keep Awake at the top of the menu: what it's doing, and one button per length.
 struct KeepAwakeMenuView: View {
     let keepAwake: KeepAwakeController
-    let defaultDuration: KeepAwakeDuration
 
     static let width: CGFloat = 280
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Keep Awake").fontWeight(.semibold)
-                    Text(status).font(.callout).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Toggle("Keep Awake", isOn: Binding(
-                    get: { keepAwake.isOn },
-                    set: { $0 ? keepAwake.start(defaultDuration) : keepAwake.stop() }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Keep Awake").fontWeight(.semibold)
+                Text(status).font(.callout).foregroundStyle(.secondary)
             }
             HStack(spacing: 4) {
                 ForEach(KeepAwakeDuration.allCases, id: \.self) { duration in
