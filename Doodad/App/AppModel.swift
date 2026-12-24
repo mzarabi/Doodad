@@ -11,9 +11,7 @@ final class AppModel {
     let keepAwake = KeepAwakeController()
     let linkCleaner = LinkCleanerController()
     let menuBarIcon = KeepAwakeIcon()
-    let windows = WindowController()
     let cleaning: CleaningController
-    let pointerDrag = PointerDragController()
     let scroll = ScrollController()
     let liveActivity = LiveActivityController()
 
@@ -21,10 +19,6 @@ final class AppModel {
     @ObservationIgnored private let clipboardHotkey = GlobalHotkey(id: 2)
     @ObservationIgnored private let keepAwakeHotkey = GlobalHotkey(id: 3)
     @ObservationIgnored private let cleaningHotkey = GlobalHotkey(id: 100)
-    /// One per `WindowAction`, numbered after the hotkeys above.
-    @ObservationIgnored private let windowHotkeys = WindowAction.allCases.enumerated().map {
-        (action: $0.element, hotkey: GlobalHotkey(id: UInt32(4 + $0.offset)))
-    }
 
     @ObservationIgnored private lazy var settingsWindow: SettingsWindowController = {
         let controller = SettingsWindowController(model: self)
@@ -39,8 +33,7 @@ final class AppModel {
 
     var needsPermission: Bool {
         !access.isTrusted
-            && (preferences.hyperEnabled || preferences.windowsEnabled || preferences.pointerDragEnabled
-                || preferences.scrollConfiguration.isActive)
+            && (preferences.hyperEnabled || preferences.scrollConfiguration.isActive)
     }
 
     init(preferences: Preferences = Preferences()) {
@@ -56,17 +49,10 @@ final class AppModel {
         clipboardHotkey.onPress = { [weak self] in self?.clipboard.togglePanel() }
         keepAwakeHotkey.onPress = { [weak self] in self?.toggleKeepAwake() }
         cleaningHotkey.onPress = { [weak self] in self?.cleaning.start() }
-        for (action, hotkey) in windowHotkeys {
-            hotkey.onPress = { [weak self] in
-                guard let self else { return }
-                self.windows.perform(action, repeats: self.preferences.windowsRepeatAction)
-            }
-        }
         access.start()
         liveActivity.restoreAccess()
         keepAwake.watchPower()
         observe { [weak self] in self?.applyHyperKey() }
-        observe { [weak self] in self?.applyPointerDrag() }
         observe { [weak self] in self?.applyScroll() }
         observe { [weak self] in self?.applyClipboard() }
         observe { [weak self] in self?.applyRetention() }
@@ -81,7 +67,6 @@ final class AppModel {
     func stop() {
         linkCleaner.stop()
         cleaning.stop()
-        pointerDrag.apply(nil)
         scroll.apply(.off)
         hyperKey.stop()
         keepAwake.stop()
@@ -112,12 +97,6 @@ final class AppModel {
         )
         // Without Accessibility the tap can't work, and remapping would leave the key dead.
         hyperKey.apply(preferences.hyperEnabled && access.isTrusted ? configuration : nil)
-    }
-
-    private func applyPointerDrag() {
-        let configuration = preferences.pointerDragConfiguration
-        let allowed = preferences.pointerDragEnabled && access.isTrusted && !cleaning.isLocked
-        pointerDrag.apply(allowed ? configuration : nil)
     }
 
     private func applyScroll() {
@@ -155,10 +134,6 @@ final class AppModel {
         keepAwakeHotkey.register(recording ? nil : preferences.keepAwakeShortcut)
         cleaningHotkey.register(recording ? nil : preferences.cleaningShortcut)
         clipboardHotkey.register(recording || !preferences.clipboardEnabled ? nil : preferences.clipboardShortcut)
-        let movesWindows = !recording && preferences.windowsEnabled && access.isTrusted
-        for (action, hotkey) in windowHotkeys {
-            hotkey.register(movesWindows ? preferences[windowShortcut: action] : nil)
-        }
     }
 
     // MARK: Dock

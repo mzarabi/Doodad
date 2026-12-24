@@ -51,26 +51,6 @@ Keep your history for a day, a week, a month, longer or forever. It starts at on
 
 Stop your Mac from dozing off during a download, a long task or a presentation. Pick a time from the menu bar, or press **⌃⌥⌘K**. The dial on the menu bar icon glows amber while it's on, and the glow drains away as your time runs out. It turns itself off if the battery runs low, and closing the lid still puts your Mac to sleep.
 
-### 🪟 Window management
-
-Put the window you're using where you want it, without reaching for the mouse.
-
-| Press | To move it to |
-| --- | --- |
-| **⌃⌥←** **⌃⌥→** **⌃⌥↑** **⌃⌥↓** | The left, right, top or bottom half |
-| **⌃⌥U** **⌃⌥I** **⌃⌥J** **⌃⌥K** | A quarter: top left, top right, bottom left, bottom right |
-| **⌃⌥↩** | The whole screen, without going full screen |
-| **⌃⌥⌘↩** | Almost the whole screen: 90% of it, in the middle |
-| **⌃⌥F** | Full screen, and back again |
-| **⌃⌥C** | The middle, at the same size |
-| **⌃⌥⌘←** **⌃⌥⌘→** | The previous or next display |
-
-Choose what pressing a half or quarter again does: nothing, cycle through other sizes (½, ⅔, ⅓ or ½, ⅓, ¼), or, for the left and right halves, carry the window on to the next display.
-
-You can change or remove any of these in Settings. If one does nothing, another app may already be using it.
-
-You can also move windows without aiming for the title bar. Turn on **Move and resize with modifiers**, then hold **⌘⇧** and move the pointer to move the window under it, or hold **⌥⇧** to resize it. You can choose other keys and resize from the closest corner.
-
 ### 🧽 Keyboard cleaning mode
 
 Wipe your keyboard without typing nonsense. Choose **Clean Keyboard** from the menu bar, or press **⌃⌥⌘L**. The keys lock, the screen dims and a countdown starts. Click **Done** when you're finished, or wait and it unlocks by itself.
@@ -96,7 +76,7 @@ This only exists on macOS 27.3 and later, and it relies on a private macOS setti
 - **It never leaves your Mac.** Doodad doesn't connect to the internet.
 - **It's encrypted.** Your saved history is locked with a key kept in your Mac's Keychain.
 - **Passwords are left alone.** Nothing from Passwords or Keychain Access is saved, and you can add more apps to that list. Anything an app marks as a password is skipped too.
-- **You're in charge.** The hyper key, clipboard history and window management stay off until you turn them on.
+- **You're in charge.** The hyper key and clipboard history stay off until you turn them on.
 
 ## Getting started
 
@@ -111,7 +91,7 @@ Doodad is signed with a self-signed certificate and is **not notarized by Apple*
 
 Doodad appears in your menu bar. Open **Settings** to switch on what you want.
 
-The hyper key, window management and cleaning mode need **Accessibility** permission, and Doodad will ask for it. If your copies aren't showing up in the history, allow Doodad under **System Settings › Privacy & Security › Paste from Other Apps**.
+The hyper key, mouse scrolling and cleaning mode need **Accessibility** permission, and Doodad will ask for it. If your copies aren't showing up in the history, allow Doodad under **System Settings › Privacy & Security › Paste from Other Apps**.
 
 ## Help, my key is stuck
 

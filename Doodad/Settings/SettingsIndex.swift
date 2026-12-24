@@ -49,7 +49,7 @@ extension SettingsTab {
 extension SettingsItem {
     static let permission = SettingsItem(
         tab: .general, section: "Permission", title: "Accessibility",
-        keywords: "permission access granted grant hyper key window management mouse scroll cleaning")
+        keywords: "permission access granted grant hyper key mouse scroll cleaning")
     static let launchAtLogin = SettingsItem(
         tab: .general, section: "Startup", title: "Launch at login", keywords: "startup")
     static let appVisibility = SettingsItem(
@@ -120,25 +120,6 @@ extension SettingsItem {
         tab: .keepAwake, section: "Behavior", title: "Colour the menu bar icon",
         subtitle: "Lights it up while the Mac is kept awake, and drains as a timer runs out.", keywords: "color indicator")
 
-    static let windowsEnabled = SettingsItem(
-        tab: .windows, section: "Window management", title: "Move windows with shortcuts",
-        subtitle: "Halves, quarters and more for the window you're using.", keywords: "snap tile resize arrange")
-
-    static let windowsRepeatAction = SettingsItem(
-        tab: .windows, section: "Window management", title: "Press again to",
-        subtitle: "What pressing a half or quarter a second time does.",
-        keywords: "repeat cycle sizes thirds quarters width display")
-
-    static let pointerDrag = SettingsItem(
-        tab: .windows, section: "Move and resize", title: "Move and resize with modifiers",
-        subtitle: "Hold the keys and move the pointer over a window.", keywords: "drag mouse trackpad")
-    static let pointerMove = SettingsItem(
-        tab: .windows, section: "Move and resize", title: "Move", keywords: "drag modifiers keys")
-    static let pointerResize = SettingsItem(
-        tab: .windows, section: "Move and resize", title: "Resize", keywords: "drag modifiers keys size")
-    static let pointerResizeMode = SettingsItem(
-        tab: .windows, section: "Move and resize", title: "Resize from", keywords: "corner classic closest mode")
-
     static let reversesMouseScroll = SettingsItem(
         tab: .mouse, section: "Scrolling", title: "Reverse scroll wheel direction",
         subtitle: "Only for a mouse. The trackpad keeps its own direction.",
@@ -187,12 +168,6 @@ extension SettingsItem {
         subtitle: "These apps won't bring up the keyboard and mouse indicator.",
         keywords: "privacy indicator keyboard mouse live activity accessing menu bar badge hide")
 
-    static func windowShortcut(_ action: WindowAction) -> SettingsItem {
-        SettingsItem(
-            tab: .windows, section: "Shortcuts", title: action.title,
-            keywords: "window hotkey keyboard snap tile")
-    }
-
     static let all: [SettingsItem] = [
         permission, launchAtLogin, appVisibility,
         hyperEnabled, hyperSource, hyperModifiers, hyperTap,
@@ -200,10 +175,8 @@ extension SettingsItem {
         clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps, cleansLinks,
         keepAwake, keepAwakeDuration, keepAwakeShortcut,
         keepsScreenOn, keepAwakeAtLaunch, stopsOnLowBattery, colorsMenuBarIcon,
-        windowsEnabled, windowsRepeatAction,
-        pointerDrag, pointerMove, pointerResize, pointerResizeMode,
         cleaningStart, cleaningDuration, cleaningShortcut, cleaningLocksPointer,
         reversesMouseScroll, scrollDistanceMode, scrollLines, scrollPixels, scrollsPrecisely, scrollsSwiftly, zoomsWithScroll,
         indicatorAccess, indicatorApps,
-    ] + WindowAction.allCases.map { windowShortcut($0) }
+    ]
 }
