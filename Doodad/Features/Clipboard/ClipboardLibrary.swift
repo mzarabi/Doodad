@@ -50,7 +50,6 @@ actor ClipboardLibrary {
     }
 
     func moveToTop(_ item: ClipboardItem) -> [ClipboardItem] {
-        // It may have been cleared in the meantime.
         guard history.items.contains(where: { $0.id == item.id }) else { return history.items }
         history.add(item)
         return save()

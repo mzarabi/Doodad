@@ -135,7 +135,6 @@ for scale in [1, 2] {
     menuBarImages.append(["idiom": "mac", "scale": "\(scale)x", "filename": name])
 }
 try write(menuBarImages, to: menuBarOutput, properties: ["template-rendering-intent": "template"])
-// Shown while Keep Awake is on: the same mark, in amber-gold.
 let awakeOutput = URL(filePath: "Doodad/Resources/Assets.xcassets/MenuBarIconAwake.imageset")
 try FileManager.default.createDirectory(at: awakeOutput, withIntermediateDirectories: true)
 var awakeImages: [[String: String]] = []

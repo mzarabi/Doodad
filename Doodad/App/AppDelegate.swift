@@ -3,11 +3,13 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var terminationSignal: DispatchSourceSignal?
+    private var statusItem: StatusItemController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !ProcessInfo.processInfo.isTesting else { return }
         quitCleanlyOnSIGTERM()
         model.start()
+        statusItem = StatusItemController(model: model)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

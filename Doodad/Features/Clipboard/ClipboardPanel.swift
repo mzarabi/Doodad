@@ -59,7 +59,6 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false)
-        // The glass is the background.
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true

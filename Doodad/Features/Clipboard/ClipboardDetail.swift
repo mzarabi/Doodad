@@ -61,7 +61,6 @@ struct ClipboardDetail: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
             }
-            // A new item starts at the top.
             .id(item.id)
         }
     }
