@@ -147,5 +147,5 @@ try write(awakeImages, to: awakeOutput, properties: ["template-rendering-intent"
 
 // The README's copy. GitHub caches images by name, so change the number along with the artwork.
 try FileManager.default.createDirectory(at: URL(filePath: "docs"), withIntermediateDirectories: true)
-try render(pixels: 256).write(to: URL(filePath: "docs/icon-3.png"))
+try render(pixels: 256).write(to: URL(filePath: "docs/icon-4.png"))
 print("Wrote the icons")
