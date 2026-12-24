@@ -1,19 +1,16 @@
 import AppKit
 import Observation
 
-/// The menu bar icon: the nut twists when Keep Awake is switched, and its colour drains as a
-/// timed run goes by. A menu bar label can't animate its views, so each frame is its own image.
+/// The menu bar icon: the dial glows amber while Keep Awake is on, and the glow drains as
+/// a timed run goes by. A menu bar label can't animate its views, so each frame is its own image.
 @Observable
 final class KeepAwakeIcon {
     private(set) var image = KeepAwakeIcon.draw(colored: false)
 
-    @ObservationIgnored private var wasOn = false
     @ObservationIgnored private var animation: Task<Void, Never>?
 
     /// `length` and `endsAt` are `nil` for a run with no end.
     func update(isOn: Bool, length: TimeInterval?, endsAt: Date?, colored: Bool) {
-        let twists = isOn != wasOn && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        wasOn = isOn
         animation?.cancel()
 
         let colored = isOn && colored
@@ -21,20 +18,9 @@ final class KeepAwakeIcon {
             guard colored, let length, let endsAt else { return 1.0 }
             return Self.remaining(until: endsAt, of: length, at: .now)
         }
-        // A hexagon looks the same every sixth of a turn, so it lands where it started.
-        let turn: Double = isOn ? -60 : 60
+        image = Self.draw(colored: colored, remaining: remaining())
+        guard colored, let length else { return }
         animation = Task { [weak self] in
-            if twists {
-                for frame in 1..<Self.frames {
-                    let progress = Double(frame) / Double(Self.frames)
-                    let eased = progress * progress * (3 - 2 * progress)
-                    self?.image = Self.draw(colored: colored, remaining: remaining(), angle: turn * eased)
-                    try? await Task.sleep(for: .milliseconds(30))
-                    if Task.isCancelled { return }
-                }
-            }
-            self?.image = Self.draw(colored: colored, remaining: remaining())
-            guard colored, let length else { return }
             // Often enough to look smooth on short runs, and at least once a minute on long ones.
             let step = min(max(length / 72, 1), 60)
             while remaining() > 0 {
@@ -50,19 +36,27 @@ final class KeepAwakeIcon {
         return min(max(end.timeIntervalSince(now) / length, 0), 1)
     }
 
-    /// `remaining` is the share still in full colour, and `angle` is in degrees, anticlockwise.
-    static func draw(colored: Bool, remaining: Double = 1, angle: Double = 0) -> NSImage {
-        let art = NSImage(resource: colored ? .menuBarIconAwake : .menuBarIcon)
+    /// `remaining` is the share of the glow still lit. The body follows the menu bar's own
+    /// colour, so it reads on light and dark; only the dial is amber.
+    static func draw(colored: Bool, remaining: Double = 1) -> NSImage {
+        let body = NSImage(resource: .menuBarIcon)
+        let dial = NSImage(resource: .menuBarIconDial)
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { bounds in
             let center = NSPoint(x: bounds.midX, y: bounds.midY)
-            let turn = NSAffineTransform()
-            turn.translateX(by: center.x, yBy: center.y)
-            turn.rotate(byDegrees: angle)
-            turn.translateX(by: -center.x, yBy: -center.y)
             func drawArt(opacity: CGFloat) {
+                if !colored {
+                    body.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: opacity)
+                    return
+                }
+                tinted(body, color: .labelColor).draw(
+                    in: bounds, from: .zero, operation: .sourceOver, fraction: opacity)
                 NSGraphicsContext.saveGraphicsState()
-                turn.concat()
-                art.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: opacity)
+                let glow = NSShadow()
+                glow.shadowColor = NSColor(srgbRed: 1, green: 0.73, blue: 0.18, alpha: 0.9 * opacity)
+                glow.shadowBlurRadius = 2.5
+                glow.shadowOffset = .zero
+                glow.set()
+                dial.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: opacity)
                 NSGraphicsContext.restoreGraphicsState()
             }
             guard remaining < 1 else {
@@ -89,5 +83,14 @@ final class KeepAwakeIcon {
         return image
     }
 
-    private static let frames = 10
+    /// A template image painted in `color`, resolved each time it is drawn so it follows the
+    /// menu bar between light and dark.
+    nonisolated private static func tinted(_ art: NSImage, color: NSColor) -> NSImage {
+        NSImage(size: art.size, flipped: false) { bounds in
+            art.draw(in: bounds)
+            color.set()
+            bounds.fill(using: .sourceIn)
+            return true
+        }
+    }
 }
