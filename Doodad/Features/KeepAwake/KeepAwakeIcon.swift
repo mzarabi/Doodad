@@ -37,7 +37,7 @@ final class KeepAwakeIcon {
     }
 
     /// `remaining` is the share of the glow still lit. The body follows the menu bar's own
-    /// colour, so it reads on light and dark; only the dial is amber.
+    /// colour, so it reads on light and dark; only the lit dial is amber.
     static func draw(colored: Bool, remaining: Double = 1) -> NSImage {
         let body = NSImage(resource: .menuBarIcon)
         let dial = NSImage(resource: .menuBarIconDial)
@@ -52,11 +52,11 @@ final class KeepAwakeIcon {
                     in: bounds, from: .zero, operation: .sourceOver, fraction: opacity)
                 NSGraphicsContext.saveGraphicsState()
                 let glow = NSShadow()
-                glow.shadowColor = NSColor(srgbRed: 1, green: 0.73, blue: 0.18, alpha: 0.9 * opacity)
-                glow.shadowBlurRadius = 2.5
+                glow.shadowColor = amber.withAlphaComponent(0.9 * opacity)
+                glow.shadowBlurRadius = 3.5
                 glow.shadowOffset = .zero
                 glow.set()
-                dial.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: opacity)
+                tinted(dial, color: amber).draw(in: bounds, from: .zero, operation: .sourceOver, fraction: opacity)
                 NSGraphicsContext.restoreGraphicsState()
             }
             guard remaining < 1 else {
@@ -81,6 +81,13 @@ final class KeepAwakeIcon {
         }
         image.isTemplate = !colored
         return image
+    }
+
+    /// Amber that stays visible on both bars: deeper on a light one, brighter on a dark one.
+    nonisolated(unsafe) private static let amber = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 1, green: 0.73, blue: 0.18, alpha: 1)
+            : NSColor(srgbRed: 1, green: 0.58, blue: 0, alpha: 1)
     }
 
     /// A template image painted in `color`, resolved each time it is drawn so it follows the
