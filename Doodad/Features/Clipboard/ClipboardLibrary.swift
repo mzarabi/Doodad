@@ -55,6 +55,11 @@ actor ClipboardLibrary {
         return save()
     }
 
+    func togglePin(_ id: ClipboardItem.ID) -> [ClipboardItem] {
+        history.togglePin(id)
+        return save()
+    }
+
     func remove(_ id: ClipboardItem.ID) -> [ClipboardItem] {
         history.remove(id)
         return save()

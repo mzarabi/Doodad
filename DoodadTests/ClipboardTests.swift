@@ -236,11 +236,94 @@ struct ClipboardTests {
         #expect(history.items[0].date == start + 120)
     }
 
+    @Test func pinnedItemsStayAndComeFirst() {
+        let now = Date.now
+        var history = ClipboardHistory()
+        history.add(ClipboardItem(searchText: "keep"), at: now.addingTimeInterval(-30 * 86_400))
+        history.add(ClipboardItem(searchText: "other"), at: now.addingTimeInterval(-20 * 86_400))
+        history.add(ClipboardItem(searchText: "new"), at: now)
+        history.togglePin(history.items.first { $0.searchText == "keep" }!.id)
+        history.expire(.week, now: now)
+        #expect(history.items.map(\.searchText) == ["new", "keep"])
+        #expect(history.items.matching("").map(\.searchText) == ["keep", "new"])
+        // Copying the same text again doesn't unpin it.
+        history.add(ClipboardItem(searchText: "keep"), at: now)
+        #expect(history.items.first?.isPinned == true)
+        history.togglePin(history.items[0].id)
+        #expect(history.items.allSatisfy { !$0.isPinned })
+    }
+
+    @Test func pinnedItemsSurviveTheSizeLimit() {
+        var history = ClipboardHistory()
+        for name in ["a", "b", "c"] {
+            let representation = ClipboardRepresentation(type: "public.png", blob: name, size: 10)
+            history.add(ClipboardItem(kind: .image, searchText: name, parts: [[representation]]), sizeLimit: 25)
+            if name == "a" { history.togglePin(history.items[0].id) }
+        }
+        #expect(history.items.map(\.searchText) == ["c", "a"])
+    }
+
+    @Test func pinsAreSavedAndOldHistoriesAreUnpinned() throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var item = ClipboardItem(searchText: "x")
+        item.isPinned = true
+        try store.save([item])
+        #expect(store.load()?.first?.isPinned == true)
+        let old = try JSONDecoder().decode([ClipboardItem].self, from: Data(#"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","text":"kept"}]"#.utf8))
+        #expect(old.first?.isPinned == false)
+    }
+
+    @Test func actionsMenuListsWhatFitsTheItem() {
+        let text = ClipboardItem(searchText: "hi")
+        #expect(ClipboardAction.available(for: text) == [.paste, .copy, .togglePin, .remove])
+        let rich = ClipboardItem(kind: .richText, searchText: "hi")
+        #expect(ClipboardAction.available(for: rich).contains(.pastePlain))
+        let link = ClipboardItem(kind: .link, searchText: "https://example.com")
+        #expect(ClipboardAction.available(for: link).contains(.openLink))
+        var pinned = text
+        pinned.isPinned = true
+        #expect(ClipboardAction.togglePin.title(for: pinned) == "Unpin")
+        #expect(ClipboardAction.togglePin.title(for: text) == "Pin")
+    }
+
+    @Test func menuSelectionStopsAtTheEnds() {
+        #expect(ClipboardAction.moved(0, by: -1, count: 4) == 0)
+        #expect(ClipboardAction.moved(3, by: 1, count: 4) == 3)
+        #expect(ClipboardAction.moved(1, by: 1, count: 4) == 2)
+        #expect(ClipboardAction.moved(0, by: 1, count: 0) == 0)
+    }
+
+    @Test func itemsAreGroupedByDay() {
+        let now = Date.now
+        func title(daysAgo: Int, pinned: Bool = false) -> String {
+            var item = ClipboardItem(searchText: "x")
+            item.date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: now)!
+            item.isPinned = pinned
+            return ClipboardSection.title(for: item, now: now)
+        }
+        #expect(title(daysAgo: 0) == "Today")
+        #expect(title(daysAgo: 1) == "Yesterday")
+        #expect(title(daysAgo: 4) == "Previous 7 Days")
+        #expect(title(daysAgo: 20) == "Previous 30 Days")
+        #expect(title(daysAgo: 90) == "Earlier")
+        #expect(title(daysAgo: 90, pinned: true) == "Pinned")
+    }
+
+    @Test func emailsGetTheirOwnIcon() {
+        #expect(ClipboardItem(searchText: "hello@raycast.com").symbol == "at")
+        #expect(ClipboardItem(searchText: "not an email@x.com").symbol == "doc.text")
+    }
+
     @Test func panelShortcuts() {
+        #expect(ClipboardCommand(character: "k", modifiers: .command) == .showActions)
+        #expect(ClipboardCommand(character: "k", modifiers: .control) == nil)
+
+        #expect(ClipboardCommand(character: "d", modifiers: .command) == .togglePin)
+
         #expect(ClipboardCommand(character: "o", modifiers: .command) == .openLink)
         #expect(ClipboardCommand(character: "x", modifiers: .control) == .remove)
         #expect(ClipboardCommand(character: "p", modifiers: [.command, .capsLock]) == .nextFilter)
-        #expect(ClipboardCommand(character: "c", modifiers: .command) == .copy)
+        #expect(ClipboardCommand(character: "c", modifiers: .command) == nil)
         #expect(ClipboardCommand(character: "x", modifiers: .command) == nil)
         #expect(ClipboardCommand(character: "o", modifiers: [.command, .shift]) == nil)
         #expect(ClipboardCommand(character: "p", modifiers: []) == nil)

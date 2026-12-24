@@ -27,13 +27,18 @@ extension ClipboardItem {
 
     var symbol: String {
         switch kind {
-        case .text: "doc.text"
+        case .text: Self.looksLikeEmail(searchText) ? "at" : "doc.text"
         case .richText: "doc.richtext"
         case .link: "link"
         case .image: "photo"
         case .color: "paintpalette"
         case .files: "doc"
         }
+    }
+
+    private static func looksLikeEmail(_ text: String) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !text.contains(where: \.isWhitespace) && text.wholeMatch(of: /[^@]+@[^@]+\.[^@.]+/) != nil
     }
 
     var typeName: String {

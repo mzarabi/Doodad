@@ -111,6 +111,10 @@ final class ClipboardController {
         }
     }
 
+    func togglePin(_ item: ClipboardItem) async {
+        items = await library.togglePin(item.id)
+    }
+
     func remove(_ item: ClipboardItem) {
         Task { items = await library.remove(item.id) }
     }

@@ -10,6 +10,8 @@ struct ClipboardPanelView: View {
     let onPick: (ClipboardItem, _ plain: Bool, _ paste: Bool) -> Void
     /// Acts on the selected item, like the keyboard shortcuts.
     let onCommand: (ClipboardCommand) -> Void
+    /// Runs an entry of the ⌘K menu.
+    let onAction: (ClipboardAction) -> Void
     @FocusState private var searching: Bool
     @Environment(\.colorScheme) private var scheme
 
@@ -18,7 +20,6 @@ struct ClipboardPanelView: View {
         let selected = results.indices.contains(state.selection) ? results[state.selection] : nil
         VStack(spacing: 0) {
             header
-            Divider()
             if clipboard.isBlocked {
                 Label(
                     "New copies aren't recorded. Allow Doodad in System Settings › Privacy & Security › Paste from Other Apps.",
@@ -26,25 +27,25 @@ struct ClipboardPanelView: View {
                 )
                 .font(.callout)
                 .padding(10)
-                Divider()
             }
             if let selected {
                 HStack(spacing: 0) {
                     list(results)
-                        .frame(width: 270)
-                    Divider()
-                    VStack(spacing: 0) {
-                        ClipboardDetail(item: selected, store: clipboard.store)
-                        Divider()
-                        actions(for: selected)
-                    }
+                        .frame(width: 290)
+                    Rectangle()
+                        .fill(.primary.opacity(0.08))
+                        .frame(width: 1)
+                        .padding(.vertical, 6)
+                    ClipboardDetail(item: selected, store: clipboard.store)
                 }
             } else {
                 Text(clipboard.items.isEmpty ? "Nothing copied yet" : "No matches")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            footer(for: selected)
         }
+        .overlay { if state.showsActions, let selected { actionMenu(for: selected) } }
         .frame(width: Self.size.width, height: Self.size.height)
         .background {
             ClearGlass(cornerRadius: Self.cornerRadius, dim: 0.4, dark: scheme == .dark)
@@ -55,38 +56,65 @@ struct ClipboardPanelView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.title3)
+                .foregroundStyle(.secondary)
             TextField("Type to filter entries…", text: $state.query)
                 .textFieldStyle(.plain)
-                .font(.title3)
+                .font(.title2)
                 .focused($searching)
-            Picker("", selection: $state.filter) {
-                ForEach(ClipboardFilter.allCases) { Text($0 == .all ? "All Types" : $0.title).tag($0) }
-            }
-            .labelsHidden()
-            .fixedSize()
-            .help("⌘P or ⇥ to switch")
+            filterMenu
         }
-        .padding(.horizontal, 18)
-        .frame(height: 56)
+        .padding(.horizontal, 22)
+        .frame(height: 64)
+    }
+
+    private var filterMenu: some View {
+        Menu {
+            ForEach(ClipboardFilter.allCases) { filter in
+                Button {
+                    state.filter = filter
+                } label: {
+                    if state.filter == filter {
+                        Label(filter.menuTitle, systemImage: "checkmark")
+                    } else {
+                        Text(filter.menuTitle)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "list.bullet")
+                Text(state.filter.menuTitle)
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(.secondary)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("⌘P or ⇥ to switch")
     }
 
     private func list(_ results: [ClipboardItem]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    Text("Most recent")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 10)
-                        .padding(.bottom, 4)
                     ForEach(Array(results.enumerated()), id: \.element.id) { index, item in
+                        let section = ClipboardSection.title(for: item)
+                        if index == 0 || section != ClipboardSection.title(for: results[index - 1]) {
+                            sectionTitle(section)
+                        }
                         ClipboardRow(item: item, store: clipboard.store, selected: index == state.selection)
                             .id(item.id)
                             .onTapGesture(count: 2) { onPick(item, false, true) }
                             .simultaneousGesture(TapGesture().onEnded { state.selection = index })
                     }
                 }
-                .padding(10)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
             }
             .onChange(of: state.selection) { _, selection in
                 if results.indices.contains(selection) { proxy.scrollTo(results[selection].id) }
@@ -94,21 +122,98 @@ struct ClipboardPanelView: View {
         }
     }
 
-    private func actions(for item: ClipboardItem) -> some View {
-        HStack(spacing: 10) {
-            Button("Remove  ⌃X") { onCommand(.remove) }
-            Spacer()
-            if item.url != nil {
-                Button("Open in Browser  ⌘O") { onCommand(.openLink) }
-            }
-            Button("Copy  ⌘C") { onCommand(.copy) }
-            if item.kind == .richText {
-                Button("Paste as Plain Text  ⇧↩") { onPick(item, true, true) }
-            }
-            Button("Paste  ↩") { onPick(item, false, true) }
-        }
-        .buttonStyle(.bordered)
-        .padding(.horizontal, 14)
-        .frame(height: 48)
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
     }
+
+    private var pasteTitle: String {
+        if let app = state.targetApp { return "Paste to \(app)" }
+        return AXIsProcessTrusted() ? "Paste" : "Copy"
+    }
+
+    private func footer(for item: ClipboardItem?) -> some View {
+        HStack {
+            Label("Clipboard History", systemImage: "doc.on.clipboard")
+                .foregroundStyle(.secondary)
+                .pill()
+            Spacer()
+            if let item {
+                HStack(spacing: 16) {
+                    Button { onPick(item, false, true) } label: {
+                        HStack(spacing: 8) {
+                            Text(pasteTitle)
+                            Keycap("↩")
+                        }
+                    }
+                    Button { onCommand(.showActions) } label: {
+                        HStack(spacing: 6) {
+                            Text("Actions")
+                                .foregroundStyle(.secondary)
+                            Keycap("⌘")
+                            Keycap("K")
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .pill()
+            }
+        }
+        .font(.callout)
+        .padding(.horizontal, 14)
+        .padding(.bottom, 12)
+        .padding(.top, 6)
+    }
+
+    /// Clicking outside the card closes it.
+    private func actionMenu(for item: ClipboardItem) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            Color.black.opacity(0.001)
+                .onTapGesture { state.showsActions = false }
+            VStack(spacing: 2) {
+                ForEach(Array(ClipboardAction.available(for: item).enumerated()), id: \.element) { index, action in
+                    HStack(spacing: 10) {
+                        Image(systemName: action.symbol(for: item))
+                            .frame(width: 18)
+                            .foregroundStyle(.secondary)
+                        Text(action.title(for: item))
+                        Spacer(minLength: 16)
+                        Text(action.shortcut)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .contentShape(.rect)
+                    .background(index == state.actionSelection ? AnyShapeStyle(.primary.opacity(0.12)) : AnyShapeStyle(.clear),
+                                in: .rect(cornerRadius: 7))
+                    .onTapGesture { onAction(action) }
+                }
+            }
+            .padding(6)
+            .frame(width: 250)
+            .background(.regularMaterial, in: .rect(cornerRadius: 12))
+            .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+            .padding(.trailing, 14)
+            .padding(.bottom, 62)
+        }
+    }
+}
+
+private extension View {
+    /// The rounded capsule behind the footer's controls.
+    func pill() -> some View {
+        padding(.horizontal, 16)
+            .frame(height: 38)
+            .background(.primary.opacity(0.07), in: .capsule)
+            .overlay(Capsule().strokeBorder(.primary.opacity(0.1)))
+    }
+}
+
+private extension ClipboardFilter {
+    var menuTitle: String { self == .all ? "All Types" : title }
 }

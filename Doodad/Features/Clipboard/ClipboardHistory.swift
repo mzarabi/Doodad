@@ -33,6 +33,7 @@ nonisolated struct ClipboardHistory: Equatable, Sendable {
         item.date = date
         if let earlier = items.first(where: { $0.key == item.key }) {
             item.firstCopied = earlier.firstCopied
+            item.isPinned = item.isPinned || earlier.isPinned
             // Copying from history brings back the same item. That isn't another copy.
             item.copies = earlier.id == item.id ? earlier.copies : earlier.copies + 1
             item.app = item.app ?? earlier.app
@@ -42,8 +43,9 @@ nonisolated struct ClipboardHistory: Equatable, Sendable {
         items.removeAll { $0.key == item.key }
         items.insert(item, at: 0)
         var total = items.reduce(0) { $0 + $1.size }
-        while total > sizeLimit, items.count > 1 {
-            total -= items.removeLast().size
+        // The newest copy is always kept, pinned items are never dropped for size.
+        while total > sizeLimit, let oldest = items.lastIndex(where: { !$0.isPinned }), oldest > 0 {
+            total -= items.remove(at: oldest).size
         }
     }
 
@@ -52,8 +54,13 @@ nonisolated struct ClipboardHistory: Equatable, Sendable {
     mutating func expire(_ retention: ClipboardRetention, now: Date = .now) -> Bool {
         guard let age = retention.maxAge else { return false }
         let count = items.count
-        items.removeAll { now.timeIntervalSince($0.date) > age }
+        items.removeAll { !$0.isPinned && now.timeIntervalSince($0.date) > age }
         return items.count < count
+    }
+
+    mutating func togglePin(_ id: ClipboardItem.ID) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].isPinned.toggle()
     }
 
     mutating func remove(_ id: ClipboardItem.ID) {
@@ -110,8 +117,10 @@ nonisolated enum ClipboardFilter: String, PreferenceOption {
 extension [ClipboardItem] {
     nonisolated func matching(_ query: String, filter: ClipboardFilter = .all) -> [ClipboardItem] {
         let query = query.trimmingCharacters(in: .whitespaces)
-        return self.filter {
+        let found = self.filter {
             filter.includes($0.kind) && (query.isEmpty || $0.searchText.localizedStandardContains(query))
         }
+        // Pinned items come first; each group stays newest first.
+        return found.filter(\.isPinned) + found.filter { !$0.isPinned }
     }
 }

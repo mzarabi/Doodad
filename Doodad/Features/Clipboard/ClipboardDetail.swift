@@ -11,7 +11,6 @@ struct ClipboardDetail: View {
         VStack(spacing: 0) {
             preview
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
             information
         }
         .task(id: item.id) { await loadImage() }
@@ -57,73 +56,79 @@ struct ClipboardDetail: View {
         case .text, .richText, .link:
             ScrollView {
                 Text(String(item.searchText.prefix(5_000)))
+                    .font(.system(size: 16))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(18)
+                    .padding(22)
             }
             .id(item.id)
         }
     }
 
+    /// Label and value pairs, drawn as striped rows. Counts and dates that say nothing new are left out.
     private var information: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Information")
-                .font(.caption.weight(.semibold))
+                .font(.callout)
                 .foregroundStyle(.secondary)
+                .padding(.horizontal, 12)
                 .padding(.bottom, 6)
-            if let app = item.app, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) {
-                row("Application") {
-                    HStack(spacing: 5) {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                            .resizable()
-                            .frame(width: 16, height: 16)
-                        Text(FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""))
-                    }
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                HStack {
+                    Text(row.title).foregroundStyle(.secondary)
+                    Spacer(minLength: 16)
+                    row.value
                 }
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(index.isMultiple(of: 2) ? AnyShapeStyle(.primary.opacity(0.06)) : AnyShapeStyle(.clear),
+                            in: .rect(cornerRadius: 8))
             }
-            row("Content type") { Text(item.typeName) }
-            if let path = item.filePaths.first {
-                if item.filePaths.count > 1 {
-                    row("Files") { Text(item.filePaths.count.formatted()) }
-                }
-                row(item.filePaths.count > 1 ? "Names" : "Name") {
-                    Text(item.title)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(item.title)
-                }
-                row("Location") {
-                    Text(((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-            }
-            if item.kind == .text || item.kind == .richText {
-                row("Characters") { Text(item.searchText.count.formatted()) }
-            }
-            row("Times copied") { Text(item.copies.formatted()) }
-            row("Last copied") { Text(Self.format(item.date)) }
-            row("First copied") { Text(Self.format(item.firstCopied)) }
         }
         .font(.callout)
-        .padding(.horizontal, 18)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
     }
 
-    private func row(_ title: String, @ViewBuilder value: () -> some View) -> some View {
-        HStack {
-            Text(title).foregroundStyle(.secondary)
-            Spacer()
-            value()
+    private var rows: [(title: String, value: AnyView)] {
+        var rows: [(String, AnyView)] = []
+        if let app = item.app, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) {
+            rows.append(("Source", AnyView(
+                HStack(spacing: 6) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                        .resizable()
+                        .frame(width: 18, height: 18)
+                    Text(FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""))
+                })))
         }
-        .padding(.vertical, 2.5)
-        .overlay(alignment: .bottom) { Divider().opacity(0.5) }
+        rows.append(("Content type", AnyView(Text(item.typeName))))
+        if let path = item.filePaths.first {
+            if item.filePaths.count > 1 {
+                rows.append(("Files", AnyView(Text(item.filePaths.count.formatted()))))
+            }
+            rows.append((item.filePaths.count > 1 ? "Names" : "Name", AnyView(
+                Text(item.title).lineLimit(1).truncationMode(.middle).help(item.title))))
+            rows.append(("Location", AnyView(
+                Text(((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath)
+                    .lineLimit(1).truncationMode(.middle))))
+        }
+        if item.kind == .text || item.kind == .richText {
+            rows.append(("Characters", AnyView(Text(item.searchText.count.formatted()))))
+        }
+        if item.copies > 1 {
+            rows.append(("Times copied", AnyView(Text(item.copies.formatted()))))
+        }
+        rows.append(("Copied", AnyView(Text(Self.format(item.date)))))
+        if item.date.timeIntervalSince(item.firstCopied) > 60 {
+            rows.append(("First copied", AnyView(Text(Self.format(item.firstCopied)))))
+        }
+        return rows
     }
 
     private static func format(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
-        formatter.timeStyle = .medium
+        formatter.timeStyle = .short
         formatter.doesRelativeDateFormatting = true
         return formatter.string(from: date)
     }

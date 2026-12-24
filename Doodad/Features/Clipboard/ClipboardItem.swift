@@ -17,6 +17,8 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
     var date = Date.now
     var firstCopied = Date.now
     var copies = 1
+    /// Pinned items stay at the top and are never deleted by age or size.
+    var isPinned = false
     /// Bundle ID of the app it was copied from, as far as that can be told.
     var app: String?
     var kind: ClipboardKind
@@ -52,7 +54,7 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, date, firstCopied, copies, app, kind, searchText, parts, thumbnail
+        case id, date, firstCopied, copies, isPinned, app, kind, searchText, parts, thumbnail
         /// The only content of an item in the first, text-only format.
         case text
     }
@@ -64,6 +66,7 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
         date = try values.decodeIfPresent(Date.self, forKey: .date) ?? .now
         firstCopied = try values.decodeIfPresent(Date.self, forKey: .firstCopied) ?? date
         copies = try values.decodeIfPresent(Int.self, forKey: .copies) ?? 1
+        isPinned = try values.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         app = try values.decodeIfPresent(String.self, forKey: .app)
         if let text = try values.decodeIfPresent(String.self, forKey: .text) {
             kind = .text
@@ -82,6 +85,7 @@ nonisolated struct ClipboardItem: Codable, Identifiable, Equatable, Sendable {
         try values.encode(date, forKey: .date)
         try values.encode(firstCopied, forKey: .firstCopied)
         try values.encode(copies, forKey: .copies)
+        if isPinned { try values.encode(true, forKey: .isPinned) }
         try values.encodeIfPresent(app, forKey: .app)
         try values.encode(kind, forKey: .kind)
         try values.encode(searchText, forKey: .searchText)

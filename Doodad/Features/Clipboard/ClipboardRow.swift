@@ -6,18 +6,25 @@ struct ClipboardRow: View {
     let selected: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             icon
-                .frame(width: 20, height: 20)
+                .frame(width: 36, height: 36)
+                .background(.primary.opacity(0.08), in: .rect(cornerRadius: 9))
             Text(item.title)
                 .lineLimit(1)
+            if item.isPinned {
+                Spacer(minLength: 0)
+                Image(systemName: "pin.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
         .contentShape(.rect)
         .opacity(item.isMissing ? 0.5 : 1)
-        .background(selected ? AnyShapeStyle(.primary.opacity(0.12)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 9))
+        .background(selected ? AnyShapeStyle(.primary.opacity(0.12)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 13))
     }
 
     @ViewBuilder
@@ -25,18 +32,20 @@ struct ClipboardRow: View {
         if let thumbnail = item.thumbnail, let image = store.data(for: thumbnail).flatMap(NSImage.init(data:)) {
             Image(nsImage: image)
                 .resizable()
-                .scaledToFit()
-                .clipShape(.rect(cornerRadius: 3))
+                .scaledToFill()
+                .frame(width: 36, height: 36)
+                .clipShape(.rect(cornerRadius: 9))
         } else if item.kind == .color, let color = PickedColor(code: item.searchText) {
             Circle()
                 .fill(color.swiftUI)
                 .overlay(Circle().strokeBorder(.primary.opacity(0.2)))
-                .frame(width: 16, height: 16)
+                .frame(width: 22, height: 22)
         } else if let path = item.filePaths.first, !item.isMissing {
-            FileThumbnail(path: path, size: CGSize(width: 20, height: 20))
+            FileThumbnail(path: path, size: CGSize(width: 24, height: 24))
         } else {
             Image(systemName: item.symbol)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 17))
+                .foregroundStyle(.primary.opacity(0.85))
         }
     }
 }

@@ -33,10 +33,12 @@ Press **⌃⌥⌘V** to find something you copied earlier: text, links, images, 
 | --- | --- |
 | **↩** | Paste the selected item |
 | **⇧↩** | Paste it as plain text |
-| **⌘C** | Copy it again without pasting |
+| **⌘↩** | Copy it again without pasting |
 | **⌘O** | Open a link in your browser |
 | **⌘P** or **⇥** | Show only one kind of item |
 | **↑** **↓** or **⌃K** **⌃J** | Move up or down the list |
+| **⌘K** | Show every action for the item |
+| **⌘D** | Pin an item to the top, where it never expires |
 | **⌃X** | Remove an item |
 
 Turn on **Clean copied links** and the links you copy lose their tracking (`utm_*`, `fbclid`, `gclid` and the like) before you paste them. It's off by default.

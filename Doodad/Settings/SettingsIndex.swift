@@ -84,7 +84,7 @@ extension SettingsItem {
         keywords: "copy paste pictures screenshots formatting")
     static let clipboardRetention = SettingsItem(
         tab: .clipboard, section: "History", title: "Keep history for",
-        subtitle: "Older copies are deleted.", keywords: "expire retention day week month year forever age")
+        subtitle: "Older copies are deleted. Pinned items stay.", keywords: "expire retention day week month year forever age")
     static let clipboardShortcut = SettingsItem(
         tab: .clipboard, section: "History", title: "Shortcut", keywords: "hotkey keyboard open history")
     static let disabledApps = SettingsItem(
