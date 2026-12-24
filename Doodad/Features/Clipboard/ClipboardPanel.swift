@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The panel's ⌘ and ⌃ shortcuts.
 nonisolated enum ClipboardCommand: Equatable {
-    case openLink, remove, nextFilter
+    case openLink, remove, nextFilter, copy
 
     /// `character` is what the key types without modifiers, so it follows the keyboard layout.
     init?(character: String?, modifiers: NSEvent.ModifierFlags) {
@@ -12,6 +12,7 @@ nonisolated enum ClipboardCommand: Equatable {
         case ("o", .command): self = .openLink
         case ("x", .control): self = .remove
         case ("p", .command): self = .nextFilter
+        case ("c", .command): self = .copy
         default: return nil
         }
     }
@@ -70,7 +71,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
         panel.keyHandler = { [weak self] event in self?.handle(event) ?? false }
         panel.contentView = NSHostingView(rootView: ClipboardPanelView(
             clipboard: clipboard, state: state,
-            onPick: { [weak self] in self?.clipboard.copy($0, plain: $1) },
+            onPick: { [weak self] in self?.clipboard.copy($0, plain: $1, paste: $2) },
             onCommand: { [weak self] in self?.perform($0) }))
         panel.center()
         hide()
@@ -100,6 +101,8 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
             if let selected { remove(selected) }
         case .nextFilter:
             cycleFilter(by: 1)
+        case .copy:
+            if let selected { clipboard.copy(selected) }
         }
     }
 
@@ -146,7 +149,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
             moveSelection(by: -1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
             if results.indices.contains(state.selection) {
-                clipboard.copy(results[state.selection], plain: event.modifierFlags.contains(.shift))
+                clipboard.copy(results[state.selection], plain: event.modifierFlags.contains(.shift), paste: true)
             }
         case kVK_Tab:
             cycleFilter(by: event.modifierFlags.contains(.shift) ? -1 : 1)

@@ -240,6 +240,7 @@ struct ClipboardTests {
         #expect(ClipboardCommand(character: "o", modifiers: .command) == .openLink)
         #expect(ClipboardCommand(character: "x", modifiers: .control) == .remove)
         #expect(ClipboardCommand(character: "p", modifiers: [.command, .capsLock]) == .nextFilter)
+        #expect(ClipboardCommand(character: "c", modifiers: .command) == .copy)
         #expect(ClipboardCommand(character: "x", modifiers: .command) == nil)
         #expect(ClipboardCommand(character: "o", modifiers: [.command, .shift]) == nil)
         #expect(ClipboardCommand(character: "p", modifiers: []) == nil)

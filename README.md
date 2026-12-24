@@ -27,12 +27,13 @@ Press **⌃⌥⌘C**, point at anything on screen and click. The color is copied
 
 ### 📋 A clipboard history
 
-Press **⌃⌥⌘V** to find something you copied earlier: text, links, images, colors or files. Pick it, then paste it wherever you like.
+Press **⌃⌥⌘V** to find something you copied earlier: text, links, images, colors or files. Pick it and it's pasted where you were typing (this needs Accessibility access; without it, the item is copied for you to paste).
 
 | Press | To |
 | --- | --- |
-| **↩** | Copy the selected item |
-| **⇧↩** | Copy it as plain text |
+| **↩** | Paste the selected item |
+| **⇧↩** | Paste it as plain text |
+| **⌘C** | Copy it again without pasting |
 | **⌘O** | Open a link in your browser |
 | **⌘P** or **⇥** | Show only one kind of item |
 | **↑** **↓** or **⌃K** **⌃J** | Move up or down the list |

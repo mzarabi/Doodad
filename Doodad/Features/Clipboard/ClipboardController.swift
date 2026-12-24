@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Observation
 import os
 
@@ -130,12 +131,26 @@ final class ClipboardController {
         if panel.isVisible { panel.hide() } else { showPanel() }
     }
 
-    /// Puts the item back on the clipboard, ready to paste wherever you like.
-    func copy(_ item: ClipboardItem, plain: Bool = false) {
+    /// Puts the item back on the clipboard, and with `paste` sends ⌘V to the app in front. Without
+    /// permission to send keys, pasting falls back to copying.
+    func copy(_ item: ClipboardItem, plain: Bool = false, paste: Bool = false) {
         panel.hide()
         guard item.write(to: pasteboard, store: store, plain: plain) else { return }
         // Our own write isn't a new copy, but the item moves to the top.
         changeCount = pasteboard.changeCount
         Task { items = await library.moveToTop(item) }
+        if paste, AXIsProcessTrusted() {
+            // Lets the panel close and focus return to the app behind it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { Self.sendPaste() }
+        }
+    }
+
+    private static func sendPaste() {
+        let source = CGEventSource(stateID: .combinedSessionState)
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: down)
+            event?.flags = .maskCommand
+            event?.post(tap: .cghidEventTap)
+        }
     }
 }

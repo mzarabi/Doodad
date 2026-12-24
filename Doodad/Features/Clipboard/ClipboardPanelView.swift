@@ -7,7 +7,7 @@ struct ClipboardPanelView: View {
 
     let clipboard: ClipboardController
     @Bindable var state: ClipboardPanelState
-    let onPick: (ClipboardItem, _ plain: Bool) -> Void
+    let onPick: (ClipboardItem, _ plain: Bool, _ paste: Bool) -> Void
     /// Acts on the selected item, like the keyboard shortcuts.
     let onCommand: (ClipboardCommand) -> Void
     @FocusState private var searching: Bool
@@ -82,7 +82,7 @@ struct ClipboardPanelView: View {
                     ForEach(Array(results.enumerated()), id: \.element.id) { index, item in
                         ClipboardRow(item: item, store: clipboard.store, selected: index == state.selection)
                             .id(item.id)
-                            .onTapGesture(count: 2) { onPick(item, false) }
+                            .onTapGesture(count: 2) { onPick(item, false, true) }
                             .simultaneousGesture(TapGesture().onEnded { state.selection = index })
                     }
                 }
@@ -101,10 +101,11 @@ struct ClipboardPanelView: View {
             if item.url != nil {
                 Button("Open in Browser  ⌘O") { onCommand(.openLink) }
             }
+            Button("Copy  ⌘C") { onCommand(.copy) }
             if item.kind == .richText {
-                Button("Copy as Plain Text  ⇧↩") { onPick(item, true) }
+                Button("Paste as Plain Text  ⇧↩") { onPick(item, true, true) }
             }
-            Button("Copy to Clipboard  ↩") { onPick(item, false) }
+            Button("Paste  ↩") { onPick(item, false, true) }
         }
         .buttonStyle(.bordered)
         .padding(.horizontal, 14)
