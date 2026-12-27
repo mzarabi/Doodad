@@ -13,6 +13,7 @@ final class AppModel {
     let menuBarIcon = KeepAwakeIcon()
     let cleaning: CleaningController
     let scroll = ScrollController()
+    let tweaks = TweaksController()
     let liveActivity = LiveActivityController()
 
     @ObservationIgnored private let colorHotkey = GlobalHotkey(id: 1)
@@ -33,7 +34,7 @@ final class AppModel {
 
     var needsPermission: Bool {
         !access.isTrusted
-            && (preferences.hyperEnabled || preferences.scrollConfiguration.isActive)
+            && (preferences.hyperEnabled || preferences.scrollConfiguration.isActive || !preferences.enabledTweaks.isEmpty)
     }
 
     init(preferences: Preferences = Preferences()) {
@@ -54,6 +55,7 @@ final class AppModel {
         keepAwake.watchPower()
         observe { [weak self] in self?.applyHyperKey() }
         observe { [weak self] in self?.applyScroll() }
+        observe { [weak self] in self?.applyTweaks() }
         observe { [weak self] in self?.applyClipboard() }
         observe { [weak self] in self?.applyRetention() }
         observe { [weak self] in self?.applyLinkCleaner() }
@@ -68,6 +70,7 @@ final class AppModel {
         linkCleaner.stop()
         cleaning.stop()
         scroll.apply(.off)
+        tweaks.stop()
         hyperKey.stop()
         keepAwake.stop()
     }
@@ -102,6 +105,11 @@ final class AppModel {
     private func applyScroll() {
         let allowed = access.isTrusted && !cleaning.isLocked
         scroll.apply(allowed ? preferences.scrollConfiguration : .off)
+    }
+
+    private func applyTweaks() {
+        let allowed = access.isTrusted && !cleaning.isLocked
+        tweaks.apply(allowed ? preferences.enabledTweaks : [])
     }
 
     private func applyClipboard() {

@@ -49,7 +49,7 @@ extension SettingsTab {
 extension SettingsItem {
     static let permission = SettingsItem(
         tab: .general, section: "Permission", title: "Accessibility",
-        keywords: "permission access granted grant hyper key mouse scroll cleaning")
+        keywords: "permission access granted grant hyper key mouse scroll cleaning tweaks")
     static let launchAtLogin = SettingsItem(
         tab: .general, section: "Startup", title: "Launch at login", keywords: "startup")
     static let appVisibility = SettingsItem(
@@ -148,6 +148,19 @@ extension SettingsItem {
         tab: .mouse, section: "Scroll modifiers", title: "Hold ⌘ to zoom",
         subtitle: "Scrolling presses ⌘+ and ⌘− in the app.", keywords: "command zoom in out magnify mouse wheel")
 
+    static let cutFiles = SettingsItem(
+        tab: .tweaks, section: "Finder", title: "⌘X cuts files",
+        subtitle: "Cut files, then ⌘V moves them instead of copying.",
+        keywords: "finder move cut paste keyboard shortcut windows")
+    static let trashWithDelete = SettingsItem(
+        tab: .tweaks, section: "Finder", title: "⌫ moves files to the Trash",
+        subtitle: "No ⌘ needed. Renaming and typing still work as usual.",
+        keywords: "finder delete backspace trash remove keyboard shortcut")
+    static let confirmQuit = SettingsItem(
+        tab: .tweaks, section: "Apps", title: "Press ⌘Q twice to quit",
+        subtitle: "The first press asks. A second within a moment quits.",
+        keywords: "quit confirm accident keyboard shortcut close")
+
     static let cleaningStart = SettingsItem(
         tab: .cleaning, section: "Cleaning mode", title: "Clean the keyboard",
         subtitle: "Locks the keys so you can wipe them.", keywords: "lock wipe disable")
@@ -175,6 +188,7 @@ extension SettingsItem {
         clipboardEnabled, clipboardRetention, clipboardShortcut, clipboardClear, disabledApps, cleansLinks,
         keepAwake, keepAwakeDuration, keepAwakeShortcut,
         keepsScreenOn, keepAwakeAtLaunch, stopsOnLowBattery, colorsMenuBarIcon,
+        cutFiles, trashWithDelete, confirmQuit,
         cleaningStart, cleaningDuration, cleaningShortcut, cleaningLocksPointer,
         reversesMouseScroll, scrollDistanceMode, scrollLines, scrollPixels, scrollsPrecisely, scrollsSwiftly, zoomsWithScroll,
         indicatorAccess, indicatorApps,

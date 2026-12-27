@@ -60,6 +60,19 @@ final class Preferences {
             distance: distance)
     }
 
+    /// Small keyboard behaviors, each switched on by itself.
+    var enabledTweaks: Set<Tweak> {
+        didSet { defaults.set(enabledTweaks.map(\.rawValue).sorted(), forKey: Keys.enabledTweaks) }
+    }
+
+    func binding(for tweak: Tweak) -> Bool {
+        enabledTweaks.contains(tweak)
+    }
+
+    func setTweak(_ tweak: Tweak, on: Bool) {
+        if on { enabledTweaks.insert(tweak) } else { enabledTweaks.remove(tweak) }
+    }
+
     var cleaningDuration: CleaningDuration {
         didSet { defaults.set(cleaningDuration.rawValue, forKey: Keys.cleaningDuration) }
     }
@@ -147,6 +160,7 @@ final class Preferences {
                                    ScrollDistance.linesRange, default: ScrollDistance.defaultLines)
         scrollPixels = Self.clamped(defaults.object(forKey: Keys.scrollPixels) as? Int,
                                     ScrollDistance.pixelsRange, default: ScrollDistance.defaultPixels)
+        enabledTweaks = Set((defaults.stringArray(forKey: Keys.enabledTweaks) ?? []).compactMap(Tweak.init(rawValue:)))
         cleaningDuration = Self.option(defaults, Keys.cleaningDuration, default: .minute)
         cleaningShortcut = Self.decoded(defaults, Keys.cleaningShortcut) ?? Self.defaultCleaningShortcut
         cleaningLocksPointer = defaults.bool(forKey: Keys.cleaningLocksPointer)
@@ -179,6 +193,7 @@ final class Preferences {
         static let scrollDistanceMode = "scrollDistanceMode"
         static let scrollLines = "scrollLines"
         static let scrollPixels = "scrollPixels"
+        static let enabledTweaks = "enabledTweaks"
         static let cleaningDuration = "cleaningDuration"
         static let cleaningShortcut = "cleaningShortcut"
         static let cleaningLocksPointer = "cleaningLocksPointer"

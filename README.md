@@ -65,6 +65,14 @@ Under **Distance** you can make every notch of the wheel move the same amount, b
 
 Under **Scroll modifiers** you can also switch on three keys for the wheel: hold **⌥** to scroll precisely, **⌃** to scroll swiftly, or **⌘** to zoom the app in and out. They only act when that one key is held, so other shortcuts are untouched.
 
+### 🎛️ Keyboard tweaks
+
+Small things that make the keyboard behave the way you expected, each with its own switch under **Tweaks** in Settings. They're all off until you turn them on, and they need Accessibility access.
+
+- **⌘X cuts files in Finder.** Cut files, then press ⌘V and they're moved instead of copied. If you copy something else in between, ⌘V pastes as usual.
+- **⌫ moves files to the Trash.** No ⌘ needed. While you're renaming or typing in a search box, ⌫ still deletes letters.
+- **Press ⌘Q twice to quit.** The first press shows a reminder and a second one within a moment quits, so a slip of the finger doesn't close your work.
+
 ### 🫥 Hide apps from the keyboard and mouse indicator
 
 macOS 27.3 lists every app that watches your keys in a small "Accessing keyboard and mouse" indicator. Pick the apps you trust under **Privacy Indicator** in Settings and they stop bringing the indicator up. It still counts them, and it comes back whenever an app you haven't picked uses the keyboard or mouse, so you'd notice one you didn't expect. To keep it quiet, add every app that shows in its list.
