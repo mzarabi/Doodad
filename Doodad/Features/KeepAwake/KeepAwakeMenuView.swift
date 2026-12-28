@@ -3,6 +3,7 @@ import SwiftUI
 /// Keep Awake at the top of the menu: what it's doing, and one button per length.
 struct KeepAwakeMenuView: View {
     let keepAwake: KeepAwakeController
+    let preferences: Preferences
 
     static let width: CGFloat = 280
 
@@ -16,7 +17,13 @@ struct KeepAwakeMenuView: View {
                 ForEach(KeepAwakeDuration.allCases, id: \.self) { duration in
                     let selected = keepAwake.active == duration
                     Button(duration.shortTitle) {
-                        selected ? keepAwake.stop() : keepAwake.start(duration)
+                        if selected {
+                            keepAwake.stop()
+                        } else {
+                            // The length picked here is the one Settings and the shortcut use next.
+                            preferences.keepAwakeDuration = duration
+                            keepAwake.start(duration)
+                        }
                     }
                     .buttonStyle(.plain)
                     .font(.callout.weight(.semibold))

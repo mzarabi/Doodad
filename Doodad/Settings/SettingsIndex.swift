@@ -117,8 +117,8 @@ extension SettingsItem {
         tab: .keepAwake, section: "Behavior", title: "Turn off on low battery",
         subtitle: "At 20% or less, when not plugged in.", keywords: "power charger")
     static let colorsMenuBarIcon = SettingsItem(
-        tab: .keepAwake, section: "Behavior", title: "Colour the menu bar icon",
-        subtitle: "Lights it up while the Mac is kept awake, and drains as a timer runs out.", keywords: "color indicator")
+        tab: .keepAwake, section: "Behavior", title: "Change the menu bar icon",
+        subtitle: "Shows a glowing mug while the Mac is kept awake, and the coffee drains as a timer runs out.", keywords: "color colour indicator symbol")
 
     static let reversesMouseScroll = SettingsItem(
         tab: .mouse, section: "Scrolling", title: "Reverse scroll wheel direction",

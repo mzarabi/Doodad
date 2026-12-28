@@ -133,7 +133,7 @@ final class AppModel {
     private func applyMenuBarIcon() {
         menuBarIcon.update(
             isOn: keepAwake.isOn, length: keepAwake.length, endsAt: keepAwake.endsAt,
-            colored: preferences.colorsMenuBarIcon)
+            swapsIcon: preferences.colorsMenuBarIcon)
     }
 
     private func applyHotkeys() {

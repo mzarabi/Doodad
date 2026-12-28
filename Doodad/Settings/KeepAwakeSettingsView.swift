@@ -12,6 +12,16 @@ struct KeepAwakeSettingsView: View {
         }
     }
 
+    /// Changing the length while it's on restarts the run, so the menu and this page agree.
+    private var duration: Binding<KeepAwakeDuration> {
+        Binding {
+            preferences.keepAwakeDuration
+        } set: { duration in
+            preferences.keepAwakeDuration = duration
+            if keepAwake.isOn { keepAwake.start(duration) }
+        }
+    }
+
     private var status: String? {
         if let endsAt = keepAwake.endsAt { return "On until \(endsAt.formatted(date: .omitted, time: .shortened))." }
         return keepAwake.message
@@ -24,7 +34,7 @@ struct KeepAwakeSettingsView: View {
                     SettingsSwitch(isOn: isOn)
                 }
                 SettingsRow(.keepAwakeDuration) {
-                    Picker("", selection: $preferences.keepAwakeDuration) {
+                    Picker("", selection: duration) {
                         ForEach(KeepAwakeDuration.allCases) { Text($0.title).tag($0) }
                     }
                     .labelsHidden()
