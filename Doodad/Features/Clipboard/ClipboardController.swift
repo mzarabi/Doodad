@@ -143,10 +143,25 @@ final class ClipboardController {
         // Our own write isn't a new copy, but the item moves to the top.
         changeCount = pasteboard.changeCount
         Task { items = await library.moveToTop(item) }
-        if paste, AXIsProcessTrusted() {
-            // Lets the panel close and focus return to the app behind it.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { Self.sendPaste() }
-        }
+        if paste { pasteIntoFrontApp() }
+    }
+
+    /// Like `copy`, with the text rewritten. The result joins the history and the original stays.
+    func paste(_ item: ClipboardItem, as transform: ClipboardTransform, send: Bool = true) {
+        panel.hide()
+        guard let text = transform.apply(to: item.searchText) else { return }
+        pasteboard.clearContents()
+        guard pasteboard.setString(text, forType: .string) else { return }
+        changeCount = pasteboard.changeCount
+        let copy = ClipboardCopy(parts: [[NSPasteboard.PasteboardType.string.rawValue: Data(text.utf8)]])
+        Task { items = await library.record(copy, from: item.app) }
+        if send { pasteIntoFrontApp() }
+    }
+
+    private func pasteIntoFrontApp() {
+        guard AXIsProcessTrusted() else { return }
+        // Lets the panel close and focus return to the app behind it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { Self.sendPaste() }
     }
 
     private static func sendPaste() {

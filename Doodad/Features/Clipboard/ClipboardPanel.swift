@@ -45,8 +45,25 @@ final class ClipboardPanelState {
     /// The ⌘K menu of everything that can be done with the selected item.
     /// The app in front of the panel, which a paste goes to. `nil` if it can't be told or pasting isn't allowed.
     var targetApp: String?
-    var showsActions = false
+    var showsActions = false { didSet { if !showsActions { showsTransforms = false } } }
+    /// The menu is showing the rewrites instead of the actions.
+    var showsTransforms = false
     var actionSelection = 0
+
+    func menu(for item: ClipboardItem) -> [ClipboardAction] {
+        showsTransforms ? ClipboardAction.transforms(for: item) : ClipboardAction.available(for: item)
+    }
+
+    func openTransforms() {
+        showsTransforms = true
+        actionSelection = 0
+    }
+
+    /// Returns to the actions, on the row the rewrites were opened from.
+    func closeTransforms(for item: ClipboardItem) {
+        showsTransforms = false
+        actionSelection = ClipboardAction.available(for: item).firstIndex(of: .showTransforms) ?? 0
+    }
 }
 
 final class ClipboardPanelController: NSObject, NSWindowDelegate {
@@ -127,6 +144,7 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
     }
 
     private func run(_ action: ClipboardAction) {
+        if action == .showTransforms { return state.openTransforms() }
         state.showsActions = false
         guard let selected else { return }
         switch action {
@@ -136,13 +154,15 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
         case .openLink: perform(.openLink)
         case .togglePin: perform(.togglePin)
         case .remove: perform(.remove)
+        case .transform(let transform): clipboard.paste(selected, as: transform)
+        case .showTransforms: break
         }
     }
 
     /// Keys while the ⌘K menu is open. Everything else is ignored, so typing can't change the
     /// list under it.
     private func handleMenu(_ event: NSEvent, for item: ClipboardItem) {
-        let actions = ClipboardAction.available(for: item)
+        let actions = state.menu(for: item)
         func move(_ step: Int) {
             state.actionSelection = ClipboardAction.moved(state.actionSelection, by: step, count: actions.count)
         }
@@ -155,17 +175,32 @@ final class ClipboardPanelController: NSObject, NSWindowDelegate {
             return
         }
         switch Int(event.keyCode) {
-        case kVK_Escape: state.showsActions = false
+        case kVK_Escape:
+            if state.showsTransforms { state.closeTransforms(for: item) } else { state.showsActions = false }
+        case kVK_LeftArrow:
+            if state.showsTransforms { state.closeTransforms(for: item) }
+        case kVK_RightArrow:
+            if actions.indices.contains(state.actionSelection), actions[state.actionSelection] == .showTransforms {
+                state.openTransforms()
+            }
         case kVK_DownArrow: move(1)
         case kVK_UpArrow: move(-1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
             if event.modifierFlags.contains(.command) {
-                run(.copy)
+                copyHighlighted(actions, of: item)
             } else if actions.indices.contains(state.actionSelection) {
                 run(actions[state.actionSelection])
             }
         default: break
         }
+    }
+
+    /// ⌘↩ in the menu copies without pasting: the rewritten text if a rewrite is highlighted.
+    private func copyHighlighted(_ actions: [ClipboardAction], of item: ClipboardItem) {
+        guard actions.indices.contains(state.actionSelection),
+              case .transform(let transform) = actions[state.actionSelection] else { return run(.copy) }
+        state.showsActions = false
+        clipboard.paste(item, as: transform, send: false)
     }
 
     /// The item moves between the pinned and other rows, so the selection follows it.

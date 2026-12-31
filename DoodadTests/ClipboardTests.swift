@@ -275,7 +275,10 @@ struct ClipboardTests {
 
     @Test func actionsMenuListsWhatFitsTheItem() {
         let text = ClipboardItem(searchText: "hi")
-        #expect(ClipboardAction.available(for: text) == [.paste, .copy, .togglePin, .remove])
+        #expect(ClipboardAction.available(for: text) == [.paste, .copy, .showTransforms, .togglePin, .remove])
+        #expect(ClipboardAction.transforms(for: text) == [.transform(.uppercase)])
+        let image = ClipboardItem(kind: .image, searchText: "Image 2×2")
+        #expect(ClipboardAction.available(for: image) == [.paste, .copy, .togglePin, .remove])
         let rich = ClipboardItem(kind: .richText, searchText: "hi")
         #expect(ClipboardAction.available(for: rich).contains(.pastePlain))
         let link = ClipboardItem(kind: .link, searchText: "https://example.com")
@@ -284,6 +287,40 @@ struct ClipboardTests {
         pinned.isPinned = true
         #expect(ClipboardAction.togglePin.title(for: pinned) == "Unpin")
         #expect(ClipboardAction.togglePin.title(for: text) == "Pin")
+    }
+
+    @Test func transformsRewriteText() {
+        #expect(ClipboardTransform.uppercase.apply(to: "Hello") == "HELLO")
+        #expect(ClipboardTransform.lowercase.apply(to: "Hello") == "hello")
+        #expect(ClipboardTransform.trim.apply(to: "  a b \n") == "a b")
+        #expect(ClipboardTransform.decodeURL.apply(to: "a%20b%26c") == "a b&c")
+        #expect(ClipboardTransform.decodeBase64.apply(to: "aGVsbG8gd29ybGQ=") == "hello world")
+        #expect(ClipboardTransform.decodeBase64.apply(to: "aGVsbG8gd29ybGQ") == "hello world")
+    }
+
+    @Test func transformsThatWouldDoNothingAreLeftOut() {
+        #expect(ClipboardTransform.lowercase.apply(to: "hello") == nil)
+        #expect(ClipboardTransform.trim.apply(to: "   ") == nil)
+        #expect(ClipboardTransform.decodeURL.apply(to: "100% sure") == nil)
+        #expect(ClipboardTransform.decodeBase64.apply(to: "password") == nil)
+        #expect(ClipboardTransform.formatJSON.apply(to: "{not json}") == nil)
+        #expect(ClipboardTransform.formatJSON.apply(to: "42") == nil)
+    }
+
+    @Test func formattingJSONOnlyChangesSpacing() {
+        let compact = #"{"b":0.1,"a":[1,{}],"c":"x, {y}: \"z\""}"#
+        let formatted = """
+        {
+          "b": 0.1,
+          "a": [
+            1,
+            {}
+          ],
+          "c": "x, {y}: \\"z\\""
+        }
+        """
+        #expect(ClipboardTransform.formatJSON.apply(to: compact) == formatted)
+        #expect(ClipboardTransform.formatJSON.apply(to: formatted) == nil)
     }
 
     @Test func menuSelectionStopsAtTheEnds() {

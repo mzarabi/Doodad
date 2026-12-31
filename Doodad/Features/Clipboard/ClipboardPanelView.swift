@@ -175,7 +175,7 @@ struct ClipboardPanelView: View {
             Color.black.opacity(0.001)
                 .onTapGesture { state.showsActions = false }
             VStack(spacing: 2) {
-                ForEach(Array(ClipboardAction.available(for: item).enumerated()), id: \.element) { index, action in
+                ForEach(Array(state.menu(for: item).enumerated()), id: \.element) { index, action in
                     HStack(spacing: 10) {
                         Image(systemName: action.symbol(for: item))
                             .frame(width: 18)
